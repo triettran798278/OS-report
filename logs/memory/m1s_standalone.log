@@ -1,0 +1,33 @@
+Time slot   0
+Initialized dma_rtl simulation
+ld_routine
+    Loaded a process at input/proc/m1s, PID: 1 PRIO: 0
+    CPU 0: Dispatched process  1
+ PDG=7b61ec004820 P4g=7b61dc000d40 PUD=7b61dc001d50 PMD=7b61dc002d60
+[OBS] pid=1 pc=0 rc=0
+Time slot   1
+Time slot   2
+ PDG=7b61ec004820 P4g=7b61dc000d40 PUD=7b61dc001d50 PMD=7b61dc002d60
+[OBS] pid=1 pc=1 rc=0
+Time slot   3
+    CPU 0: Put process  1 to run queue
+    CPU 0: Dispatched process  1
+libfree:218
+ PDG=7b61ec004820 P4g=7b61dc000d40 PUD=7b61dc001d50 PMD=7b61dc002d60
+[OBS] pid=1 pc=2 rc=0
+Time slot   4
+ PDG=7b61ec004820 P4g=7b61dc000d40 PUD=7b61dc001d50 PMD=7b61dc002d60
+[OBS] pid=1 pc=3 rc=0
+Time slot   5
+    CPU 0: Put process  1 to run queue
+    CPU 0: Dispatched process  1
+libfree:218
+ PDG=7b61ec004820 P4g=7b61dc000d40 PUD=7b61dc001d50 PMD=7b61dc002d60
+[OBS] pid=1 pc=4 rc=0
+Time slot   6
+libfree:218
+ PDG=7b61ec004820 P4g=7b61dc000d40 PUD=7b61dc001d50 PMD=7b61dc002d60
+[OBS] pid=1 pc=5 rc=0
+Time slot   7
+    CPU 0: Processed  1 has finished
+    CPU 0 stopped

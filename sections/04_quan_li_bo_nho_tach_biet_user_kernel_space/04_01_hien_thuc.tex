@@ -38,7 +38,7 @@ Hàm \nolinkurl{init_mm()} trong \nolinkurl{src/mm64.c} khởi tạo các vùng 
 
 Cách tổ chức này cho phép hệ thống phân chia bộ nhớ ảo theo kích thước yêu cầu, theo dõi các vùng đang sử dụng và kiểm tra giới hạn truy cập trước khi thực hiện thao tác bộ nhớ.
 
-\subsubsection{Quản lý bộ nhớ User (User-Space Memory Management)}
+\subsubsection{Quản lý bộ nhớ User}
 \label{subsubsec:hk261-04-01-02}
 
 Việc quản lý bộ nhớ User được thực hiện thông qua các giao diện \nolinkurl{liballoc()}, \nolinkurl{libfree()}, \nolinkurl{libread()} và \nolinkurl{libwrite()} trong \nolinkurl{src/libmem.c}.
@@ -51,12 +51,12 @@ Tại tầng quản lý bộ nhớ, \nolinkurl{inc_vma_limit()} kiểm tra giớ
 
 Các thao tác đọc và ghi được xử lý thông qua \nolinkurl{__read()} và \nolinkurl{__write()}. Trước khi truy cập, hệ thống kiểm tra Region ID, VMA tương ứng, trạng thái cấp phát và giới hạn \nolinkurl{offset}. Sau đó, \nolinkurl{pg_getval()} hoặc \nolinkurl{pg_setval()} sử dụng cơ chế phân trang để xác định vị trí vật lý của dữ liệu. Những trang chưa hiện diện trong RAM được chuyển qua đường xử lý trang và hoán đổi tại \nolinkurl{pg_getpage()}.
 
-\subsubsection{Cấp phát và quản lý bộ nhớ Kernel (Kernel Memory Allocation)}
+\subsubsection{Cấp phát và quản lý bộ nhớ Kernel}
 \label{subsubsec:hk261-04-01-03}
 
 Bộ nhớ Kernel được quản lý thông qua \nolinkurl{libkmem_malloc()} và hàm cấp phát cấp thấp \nolinkurl{__kmalloc()}.
 
-Khác với đường cấp phát User sử dụng VMA và bảng trang MM64 năm cấp, phiên bản mã nguồn tích hợp hiện tại sử dụng cơ chế \textbf{cấp phát các physical frame liên tiếp} đối với vùng nhớ Kernel.
+Khác với đường cấp phát User sử dụng VMA và bảng trang MM64 năm cấp, hệ thống sử dụng cơ chế cấp phát các physical frame liên tiếp đối với vùng nhớ Kernel.
 
 Khi nhận yêu cầu, \nolinkurl{__kmalloc()} kiểm tra các tham số đầu vào và xác nhận tiến trình chưa sử dụng Region ID tương ứng. Tiếp theo, hàm tạo một bitmap dựa trên danh sách các frame vật lý đang trống (\nolinkurl{free_fp_list}) nhằm tìm kiếm một dãy frame liên tiếp có dung lượng đủ lớn. Sau khi tìm thấy, các frame được chọn được loại khỏi danh sách trống và khởi tạo dữ liệu về giá trị 0.
 

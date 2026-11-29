@@ -1,0 +1,6 @@
+[OBS] pid=8 pc=33 rc=0
+Time slot  71
+    CPU 0: Processed  8 has finished
+    CPU 3: Processed  7 has finished
+    CPU 0 stopped
+    CPU 3 stopped

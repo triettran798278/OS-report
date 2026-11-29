@@ -10,48 +10,34 @@
 \subsubsection{Tổ chức bảng trang năm cấp}
 \label{subsubsec:hk261-05-01-01}
 
-Trong chế độ \nolinkurl{MM64}, Simple OS mô phỏng cơ chế phân trang cho địa chỉ ảo 64-bit với kích thước trang cố định 4096 byte. Địa chỉ ảo được chia thành năm trường chỉ số, mỗi trường 9 bit, tương ứng với các cấp PGD, P4D, PUD, PMD và PT; 12 bit thấp nhất biểu diễn độ lệch trong trang. 
+Trong chế độ \nolinkurl{MM64}, Simple OS mô phỏng cơ chế phân trang cho địa chỉ ảo 64-bit với kích thước trang cố định 4096 byte. Địa chỉ ảo được chia thành năm trường chỉ số, mỗi trường 9 bit, tương ứng với các cấp PGD, P4D, PUD, PMD và PT; 12 bit thấp nhất biểu diễn độ lệch trong trang.
 
-Mỗi tiến trình có cấu trúc \nolinkurl{mm_struct} riêng, trong đó \nolinkurl{pgd} giữ con trỏ đến bảng gốc. Hàm \nolinkurl{init_mm()} khởi tạo bảng gốc bằng \nolinkurl{calloc(512, sizeof(addr_t))}. Trong quá trình tra cứu, \nolinkurl{walk_pte()} lần lượt đi qua PGD $\rightarrow$ P4D $\rightarrow$ PUD $\rightarrow$ PMD $\rightarrow$ PT. Các bảng cấp dưới chỉ được tạo bằng \nolinkurl{calloc()} khi cần thiết để thiết lập một ánh xạ mới. Các entry trung gian lưu con trỏ đến bảng con trong bộ nhớ của chương trình mô phỏng.
+Mỗi tiến trình có cấu trúc \nolinkurl{mm_struct} riêng, trong đó \nolinkurl{pgd} giữ con trỏ đến bảng gốc. Hàm \nolinkurl{init_mm()} khởi tạo bảng gốc bằng \nolinkurl{calloc(512, sizeof(addr_t))}. Trong quá trình tra cứu, \nolinkurl{walk_pte()} lần lượt đi qua PGD $\rightarrow$ P4D $\rightarrow$ PUD $\rightarrow$ PMD $\rightarrow$ PT; các bảng cấp dưới chỉ được cấp phát bằng \nolinkurl{calloc()} khi cần thiết để thiết lập ánh xạ mới, còn các entry trung gian lưu con trỏ đến bảng con trong bộ nhớ mô phỏng.
 
 \subsubsection{Ánh xạ và chuyển đổi địa chỉ}
 \label{subsubsec:hk261-05-01-02}
 
-Ở cấp PT, hàm \nolinkurl{init_pte()} mã hóa trạng thái trang vào PTE, gồm bit \textit{Present}, \textit{Dirty}, \textit{Swapped}, số hiệu frame vật lý (FPN) hoặc thông tin trong vùng swap. Việc đọc và ghi PTE do \nolinkurl{pte_get_entry()} và \nolinkurl{pte_set_entry()} đảm nhiệm. Hai hàm \nolinkurl{pte_set_fpn()} và \nolinkurl{pte_set_swap()} hỗ trợ cập nhật trạng thái trang ở RAM hoặc SWAP. Khi ghi một PTE khác 0, bảng cấp dưới có thể được tạo nếu chưa tồn tại.
+Ở cấp PT, \nolinkurl{init_pte()} mã hóa trạng thái trang vào PTE gồm bit \textit{Present}, \textit{Dirty}, \textit{Swapped}, số hiệu frame vật lý (FPN) hoặc thông tin vùng swap. Hai hàm \nolinkurl{pte_get_entry()} và \nolinkurl{pte_set_entry()} đảm nhiệm đọc/ghi PTE, cùng \nolinkurl{pte_set_fpn()} và \nolinkurl{pte_set_swap()} cập nhật ánh xạ ở RAM hoặc SWAP (tự tạo bảng cấp dưới nếu chưa tồn tại khi ghi PTE khác 0).
 
-Đối với yêu cầu ánh xạ mới, hàm \nolinkurl{alloc_pages_range()} lấy các frame trống từ \nolinkurl{MEMPHY}. Sau đó, \nolinkurl{vmap_page_range()} liên kết những frame này với các trang ảo bằng PTE. Hàm \nolinkurl{vm_map_ram()} phối hợp hai bước và thu hồi tài nguyên khi gặp lỗi.
-
-Khi truy cập một địa chỉ ảo hợp lệ, hệ thống xác định số trang, lấy FPN từ PTE, rồi tính địa chỉ vật lý theo công thức:
+Khi cấp phát mới, \nolinkurl{alloc_pages_range()} lấy các frame trống từ \nolinkurl{MEMPHY}, \nolinkurl{vmap_page_range()} liên kết chúng với các trang ảo bằng PTE, và \nolinkurl{vm_map_ram()} phối hợp hai bước đồng thời thu hồi tài nguyên nếu gặp lỗi. Địa chỉ vật lý được phần mềm mô phỏng tính theo công thức:
 \[
   \mathrm{PA} = \mathrm{FPN} \times 4096 + (\mathrm{VA} \bmod 4096).
 \]
 
-Phép dịch địa chỉ trong mô phỏng được thực hiện bằng các hàm phần mềm, không phải bởi MMU phần cứng thực của máy chạy chương trình.
-
 \subsubsection{Xử lý trang không hiện diện và hoán đổi trang}
 \label{subsubsec:hk261-05-01-03}
 
-Trong \nolinkurl{src/libmem.c}, các hàm \nolinkurl{pg_getval()} và \nolinkurl{pg_setval()} chuyển yêu cầu đọc/ghi đến \nolinkurl{pg_getpage()} để xác định frame chứa trang cần truy cập. Khi PTE cho biết trang chưa hiện diện trong RAM, \nolinkurl{pg_getpage()} thực hiện đường xử lý thiếu trang: tìm trang nạn nhân qua \nolinkurl{find_victim_page()}, lấy frame từ RAM để tái sử dụng và phối hợp với vùng \nolinkurl{MEMSWP} để lưu hoặc nạp dữ liệu. Danh sách \nolinkurl{fifo_pgn} theo dõi các trang phục vụ chính sách chọn nạn nhân theo FIFO.
+Trong \nolinkurl{src/libmem.c}, các hàm \nolinkurl{pg_getval()} và \nolinkurl{pg_setval()} chuyển yêu cầu đọc/ghi đến \nolinkurl{pg_getpage()} để xác định frame chứa trang cần truy cập. Khi PTE cho biết trang chưa hiện diện trong RAM, \nolinkurl{pg_getpage()} thực hiện đường xử lý thiếu trang: tìm trang nạn nhân qua \nolinkurl{find_victim_page()} theo chính sách FIFO (\nolinkurl{fifo_pgn}), lấy frame từ RAM để tái sử dụng và phối hợp với vùng \nolinkurl{MEMSWP} để lưu hoặc nạp dữ liệu.
 
 Việc chuyển nội dung trang giữa RAM và SWAP được hỗ trợ bởi \nolinkurl{__swap_cp_page()} và thao tác \nolinkurl{SYSMEM_SWP_OP} của System Call 17. Sau khi di chuyển dữ liệu, hệ thống cập nhật entry trang nạn nhân sang trạng thái swapped và cập nhật ánh xạ của trang đích tới frame RAM vừa thu hồi.
-
-Đây là cơ chế xử lý đường thiếu trang trong mã nguồn hiện tại; việc đánh giá tính đúng đắn của các trường hợp thiếu frame hoặc lỗi swap được trình bày riêng ở mục kết quả mô phỏng.
 
 \subsubsection{Chi phí bộ nhớ bảng trang và khả năng quan sát}
 \label{subsubsec:hk261-05-01-04}
 
-Với 512 entry ở mỗi cấp và \nolinkurl{addr_t} 64-bit, một bảng trang được cấp phát bằng \nolinkurl{calloc(512, sizeof(addr_t))} chiếm \textbf{4096 byte} trong bộ nhớ của chương trình mô phỏng.
-
-Vì các bảng con chỉ được cấp phát khi cần, dung lượng dành cho cây bảng trang của một tiến trình phụ thuộc vào số bảng thực sự được tạo thay vì tỷ lệ trực tiếp với toàn bộ không gian địa chỉ ảo.
-
-Có thể biểu diễn chi phí lưu trữ của riêng các bảng cấp phát động bằng:
+Với 512 entry ở mỗi cấp và \nolinkurl{addr_t} 64-bit, một bảng trang được cấp phát bằng \nolinkurl{calloc(512, sizeof(addr_t))} chiếm \textbf{4096 byte}. Vì các bảng con chỉ được cấp phát khi cần, dung lượng cây bảng trang phụ thuộc vào số bảng thực tế được tạo thay vì tỷ lệ với toàn bộ không gian địa chỉ ảo:
 \[
-  M_{\mathrm{PT}} = N_{\mathrm{tables}} \times 512
-  \times \operatorname{sizeof}(\texttt{addr\_t}).
+  M_{\mathrm{PT}} = N_{\mathrm{tables}} \times 512 \times \operatorname{sizeof}(\texttt{addr\_t}),
 \]
-
-Trong đó, $N_{\mathrm{tables}}$ là tổng số bảng ở cả năm cấp đã được cấp phát cho tiến trình. Công thức này chưa bao gồm metadata VMA, Region và cấu trúc quản lý frame.
-
-Hàm \nolinkurl{print_pgtbl()} hỗ trợ duyệt những bảng đã tồn tại và in ra các địa chỉ bảng trang cấp trên để phục vụ theo dõi.
+trong đó $N_{\mathrm{tables}}$ là tổng số bảng đã cấp phát ở cả năm cấp (chưa tính metadata VMA, Region và cấu trúc quản lý frame). Hàm \nolinkurl{print_pgtbl()} hỗ trợ duyệt và in địa chỉ các bảng cấp trên đang tồn tại để phục vụ theo dõi.
 
 \endgroup

@@ -38,24 +38,18 @@ Paging và cấp phát bộ nhớ liên tục là hai kỹ thuật quản lý b�
 Ưu điểm và nhược điểm của hai phương pháp được tổng hợp trong hai bảng dưới đây.
 
 \medskip
+\noindent\begin{minipage}{\linewidth}
 \noindent\textbf{1. Contiguous Memory Allocation (Cấp phát bộ nhớ liên tục)}
 
 \begingroup
 \small
 \setstretch{1.0}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}@{}}
-\caption{Ưu điểm và nhược điểm của Contiguous Memory Allocation}
-\label{tab:uu-nhuoc-diem-cap-phat-lien-tuc} \\
+\captionof{table}{Ưu điểm và nhược điểm của Contiguous Memory Allocation}
+\label{tab:uu-nhuoc-diem-cap-phat-lien-tuc}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}@{}}
 \toprule
 \textbf{Ưu điểm} & \textbf{Nhược điểm} \\
 \midrule
-\endfirsthead
-\toprule
-\textbf{Ưu điểm} & \textbf{Nhược điểm} \\
-\midrule
-\endhead
-\bottomrule
-\endlastfoot
 \textbf{Simple Implementation:} Việc hiện thực đơn giản, chỉ yêu cầu sử dụng base register và limit register. & \textbf{External Fragmentation:} Bộ nhớ trống bị phân tán thành các vùng nhớ không liên tục (holes). \\
 \addlinespace
 \textbf{High Performance:} Hiệu năng cao do không phát sinh chi phí tra cứu page table trong quá trình address translation. & \textbf{Compaction Overhead:} Có thể phải thường xuyên thực hiện compaction (dồn bộ nhớ), gây tiêu tốn tài nguyên CPU. \\
@@ -63,28 +57,24 @@ Paging và cấp phát bộ nhớ liên tục là hai kỹ thuật quản lý b�
 \textbf{No Page Table Overhead:} Tiết kiệm bộ nhớ do không cần sử dụng page table. & \textbf{Limited Scalability:} Kích thước của tiến trình không thể vượt quá dung lượng RAM vật lý trong mô hình cấp phát liên tục thuần túy. \\
 \addlinespace
 \textbf{Efficient Sequential Access:} Hiệu quả đối với các thao tác truy cập bộ nhớ tuần tự. & \textbf{Difficult Sharing:} Việc chia sẻ bộ nhớ giữa các tiến trình gặp nhiều khó khăn. \\
-\end{longtable}
+\bottomrule
+\end{tabular}
 \endgroup
+\end{minipage}
 
 \medskip
+\noindent\begin{minipage}{\linewidth}
 \noindent\textbf{2. Paging (Phân trang)}
 
 \begingroup
 \small
 \setstretch{1.0}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}@{}}
-\caption{Ưu điểm và nhược điểm của Paging}
-\label{tab:uu-nhuoc-diem-paging} \\
+\captionof{table}{Ưu điểm và nhược điểm của Paging}
+\label{tab:uu-nhuoc-diem-paging}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}@{}}
 \toprule
 \textbf{Ưu điểm} & \textbf{Nhược điểm} \\
 \midrule
-\endfirsthead
-\toprule
-\textbf{Ưu điểm} & \textbf{Nhược điểm} \\
-\midrule
-\endhead
-\bottomrule
-\endlastfoot
 \textbf{Không có External Fragmentation:} Sử dụng các frame có kích thước cố định, loại bỏ external fragmentation và không cần thực hiện compaction. & \textbf{Internal Fragmentation:} Page cuối cùng của một tiến trình có thể chứa một phần bộ nhớ không được sử dụng. \\
 \addlinespace
 \textbf{Efficient Memory Usage:} Các page có thể được nạp vào những frame không liên tục trong bộ nhớ vật lý. & \textbf{Memory Overhead:} Các page table chiếm dụng thêm một phần bộ nhớ vật lý. \\
@@ -92,8 +82,10 @@ Paging và cấp phát bộ nhớ liên tục là hai kỹ thuật quản lý b�
 \textbf{Virtual Memory:} Khi kết hợp với cơ chế virtual memory, cho phép thực thi các tiến trình có không gian địa chỉ lớn hơn dung lượng RAM vật lý. & \textbf{Performance Impact:} Quá trình address translation yêu cầu thêm các lần truy cập bộ nhớ để tra cứu page table. \\
 \addlinespace
 \textbf{Easy Sharing:} Nhiều tiến trình có thể chia sẻ các đoạn code hoặc thư viện chung thông qua cơ chế chia sẻ page. & \textbf{Page Fault Penalty:} Khi page fault yêu cầu nạp page từ ổ đĩa, thời gian xử lý lớn hơn đáng kể so với truy cập trực tiếp vào RAM. \\
-\end{longtable}
+\bottomrule
+\end{tabular}
 \endgroup
+\end{minipage}
 
 % TODO VERIFY [Nguyễn Phúc Vĩnh; Trần Đình Ý]: Q5/Q6: xác nhận giả định về hierarchical paging, sharing, translation cost và cấp phát liên tục.
 % TODO EVIDENCE: Giữ nguyên câu hỏi và câu trả lời đã có; bổ sung tài liệu/source/log trước khi duyệt. Chưa gán VERIFIED.
