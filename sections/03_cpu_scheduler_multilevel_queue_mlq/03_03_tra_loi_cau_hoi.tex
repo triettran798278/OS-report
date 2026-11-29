@@ -1,0 +1,42 @@
+% !TeX root = ../../report.tex
+\subsection{Trả lời câu hỏi}
+\label{subsec:03_lap_lich_cpu-03_tra_loi_cau_hoi}
+
+\noindent\textbf{Câu hỏi:} Xét đến ảnh hưởng của từng chính sách trong MLQ, mỗi chính sách mang lại những lợi ích gì?
+
+\medskip
+\noindent\textbf{Trả lời:}
+
+MLQ scheduler giúp cải thiện hiệu năng tổng thể của hệ thống bằng cách cân bằng giữa khả năng đáp ứng của các tiến trình có độ ưu tiên cao, tính công bằng giữa các tiến trình có cùng mức độ ưu tiên và việc phân bổ thời gian CPU giữa các queue khác nhau. Bằng cách kết hợp nhiều scheduling policies, MLQ có thể giảm thời gian chờ của các tác vụ quan trọng, đồng thời hạn chế nguy cơ starvation đối với các tiến trình có độ ưu tiên thấp hơn. Mỗi policy đóng góp vào một khía cạnh khác nhau của hiệu năng hệ thống, từ việc giảm độ trễ latency cho các tác vụ quan trọng đến việc ngăn chặn tình trạng starvation của các tiến trình có độ ưu tiên thấp.
+
+Lợi ích của từng chính sách lập lịch được tổng hợp trong bảng dưới đây.
+
+\begingroup
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.30\linewidth-\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.70\linewidth-\tabcolsep\relax}@{}}
+\caption{Lợi ích của từng chính sách lập lịch}
+\label{tab:loi-ich-chinh-sach-mlq} \\
+\toprule
+\textbf{Chính sách} & \textbf{Lợi ích} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Chính sách} & \textbf{Lợi ích} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Thứ tự ưu tiên cố định & Các tác vụ real-time hoặc các tác vụ có độ ưu tiên cao được thực thi trước những tác vụ có độ ưu tiên thấp hơn, từ đó giảm độ trễ cho các tác vụ quan trọng. \\
+\addlinespace
+Giới hạn số slot trên mỗi queue & Một mức độ ưu tiên không thể độc chiếm CPU. Nhờ đó, các tiến trình có độ ưu tiên thấp vẫn được cấp thời gian CPU và nguy cơ starvation được giảm thiểu. \\
+\addlinespace
+Bắt buộc luân chuyển queue khi hết slot & Scheduler chuyển sang queue tiếp theo ngay cả khi queue có độ ưu tiên cao hiện tại vẫn còn các tiến trình ở trạng thái ready, từ đó cải thiện tính công bằng giữa các mức độ ưu tiên. \\
+\addlinespace
+Lập lịch Round-Robin trong cùng một queue & Các tiến trình có cùng mức độ ưu tiên được cấp lượt thực thi CPU một cách công bằng, từ đó cải thiện response time đối với các tác vụ tương tác. \\
+\addlinespace
+Multiple Priority Levels & Cho phép kiểm soát độ ưu tiên ở mức chi tiết, từ các system-level processes đến các tác vụ nền của người dùng. \\
+\end{longtable}
+\endgroup
+
+% TODO VERIFY [Trần Văn Minh Triết]: Q3: phân biệt lợi ích của policy với kết quả fairness/starvation đã đo.
+% TODO EVIDENCE: Giữ nguyên câu hỏi và câu trả lời đã có; bổ sung tài liệu/source/log trước khi duyệt. Chưa gán VERIFIED.

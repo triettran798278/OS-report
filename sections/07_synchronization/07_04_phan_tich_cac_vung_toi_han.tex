@@ -1,0 +1,43 @@
+% !TeX root = ../../report.tex
+\subsection{Phân tích các vùng tới hạn}
+\label{subsec:hk261-7-4}
+
+% TODO [Trần Nguyễn Việt Hưng; Đặng Tiến Đạt; Trần Đình Ý]: Mục tiêu: Lập ma trận tài nguyên, threads và cơ chế bảo vệ cần xác nhận.
+% TODO EXPLAIN: Invariant, ownership, lock ordering, mutex/condition hoặc cơ chế khác; phân biệt hiện thực với đề xuất.
+% TODO CODE: Liệt kê mọi nơi đọc/ghi ready queue, metadata user/kernel, free-frame list, DMA queue và completion state.
+% TODO FLOW: Với từng resource: tìm readers/writers -> khoanh critical section -> kiểm tra lock coverage -> trace lỗi/shutdown.
+% TODO FIGURE: Sơ đồ quan hệ lock/resource hoặc lock-order graph dựa trên code.
+% TODO TABLE: Bảng năm cột dưới đây; Verification status chưa kiểm chứng cho mọi hàng.
+% TODO TEST: Stress concurrent access và shutdown, theo dõi invariant và tình huống lỗi; ghi cách tái lập.
+% TODO VERIFY: Các tên lock trong mẫu là điểm cần đối chiếu, không chứng minh đã bảo vệ hoàn toàn; không gán VERIFIED chỉ vì có mutex.
+
+\begingroup
+\small
+\setstretch{1.0}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.18\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.18\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.24\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.23\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.17\linewidth-1.6\tabcolsep\relax}@{}}
+\caption{Mẫu phân tích vùng tới hạn - cần đối chiếu source}
+\label{tab:hk261-critical-sections} \\
+\toprule
+\textbf{Shared resource} & \textbf{Threads accessing} & \textbf{Synchronization mechanism} & \textbf{Potential race condition} & \textbf{Verification status} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Shared resource} & \textbf{Threads accessing} & \textbf{Synchronization mechanism} & \textbf{Potential race condition} & \textbf{Verification status} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+MLQ ready queue & Loader/CPU; cần xác nhận & Đối chiếu queue\_lock & Mất/lặp dispatch hoặc hỏng queue & Chưa kiểm chứng \\
+\addlinespace
+User VM metadata & CPU/Kernel; cần xác nhận & Đối chiếu mmvm\_lock & Region/PTE cập nhật không nhất quán & Chưa kiểm chứng \\
+\addlinespace
+Kernel metadata & Kernel/CPU; cần xác nhận & Đối chiếu kmm\_lock & Allocation/copy chồng lấn & Chưa kiểm chứng \\
+\addlinespace
+Free-frame list & Memory workers; cần xác nhận & Xác định lock thực tế & Hai owner nhận cùng frame & Chưa kiểm chứng \\
+\addlinespace
+DMA request queue & Submitter / worker; cần xác nhận & Xác định queue lock/wait & Mất/lặp request, wakeup sai & Chưa kiểm chứng \\
+\addlinespace
+Completion / shutdown & CPU/DMA; cần xác nhận & Xác định notification/join & Callback muộn, giải phóng khi còn dùng & Chưa kiểm chứng \\
+\end{longtable}
+\endgroup

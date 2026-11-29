@@ -1,0 +1,57 @@
+% !TeX root = ../../report.tex
+\subsection{Hiện thực}
+\label{subsec:02_loi_goi_he_thong-01_hien_thuc}
+
+\subsubsection{Mục đích và kiến trúc giao diện system call}
+
+Trong Simple OS, giao diện lời gọi hệ thống là điểm tiếp nhận các yêu cầu dịch vụ từ quá trình thực thi chỉ thị của tiến trình và điều phối chúng tới các hàm xử lý ở mức kernel. Thay vì để mã xử lý chỉ thị trực tiếp thao tác với các cấu trúc nội bộ của nhân, bộ mô phỏng cung cấp một đường gọi thống nhất để chuyển số hiệu dịch vụ, mã tiến trình và các tham số tới bộ điều phối. Đây là cơ chế phân tách trách nhiệm ở mức phần mềm của Simple OS, không phải một cơ chế chuyển đặc quyền phần cứng hoàn chỉnh như trong hệ điều hành thực.
+
+Theo hiện thực hiện tại, luồng lời gọi hệ thống có dạng:
+
+\begin{center}
+\texttt{run()} $\rightarrow$ \texttt{libsyscall()} $\rightarrow$ \texttt{\_syscall()} $\rightarrow$ hàm xử lý tương ứng $\rightarrow$ trả kết quả.
+\end{center}
+
+Ở \texttt{src/cpu.c}, nhánh xử lý chỉ thị \texttt{SYSCALL} trong \texttt{run()} gọi \texttt{libsyscall()} với số hiệu lời gọi hệ thống và ba đối số lấy từ chỉ thị. Ngoài các chỉ thị \texttt{SYSCALL} tường minh, phân hệ quản lý bộ nhớ cũng có thể gọi \texttt{\_syscall()} trực tiếp trong các thao tác mở rộng vùng nhớ, đọc hoặc ghi bộ nhớ vật lý sau bước chuyển đổi địa chỉ.
+
+\subsubsection{Truyền tham số và bảng điều phối system call}
+
+Hàm \texttt{libsyscall()} trong \texttt{src/libstd.c} đóng gói ba tham số vào các trường \texttt{a1}, \texttt{a2} và \texttt{a3} của cấu trúc \texttt{sc\_regs}, sau đó chuyển tiếp yêu cầu theo dạng \texttt{\_syscall(caller->krnl, caller->pid, syscall\_idx, \&regs)}. Trong mô hình này, bộ điều phối nhận \texttt{PID} thay cho việc dùng con trỏ \texttt{PCB} do mã phía tiến trình cung cấp để trực tiếp truy cập cấu trúc nội bộ của nhân.
+
+Bảng đăng ký lời gọi hệ thống được mô tả trong \texttt{src/syscall.tbl} và xử lý bởi script \texttt{syscalltbl.sh} để tạo danh sách dùng trong \texttt{src/syscall.c}. Hai dịch vụ được khai báo là:
+
+\begin{center}
+\begin{tabular}{|c|p{0.28\linewidth}|p{0.51\linewidth}|}
+\hline
+\textbf{Số hiệu} & \textbf{Hàm xử lý} & \textbf{Vai trò} \\ \hline
+\texttt{0} & \texttt{sys\_listsyscall} & Liệt kê các lời gọi hệ thống đã đăng ký. \\ \hline
+\texttt{17} & \texttt{sys\_memmap} & Điều phối các thao tác quản lý vùng nhớ, hoán đổi trang và đọc/ghi bộ nhớ vật lý. \\ \hline
+\end{tabular}
+\end{center}
+
+Bộ điều phối \texttt{\_syscall()} sử dụng câu lệnh \texttt{switch} được tạo từ danh sách đăng ký để chuyển yêu cầu tới \texttt{\_\_sys\_listsyscall()} hoặc \texttt{\_\_sys\_memmap()}. Việc tập trung dispatch tại một điểm giúp bổ sung các dịch vụ mới theo bảng đăng ký mà không phải thay đổi trực tiếp thuật toán thực thi chỉ thị của CPU.
+\subsubsection{Tra cứu tiến trình gọi bằng PID}
+
+Đối với syscall quản lý bộ nhớ số \texttt{17}, hàm \texttt{\_\_sys\_memmap()} trong \texttt{src/sys\_mem.c} trước hết xác thực các con trỏ \texttt{krnl} và \texttt{regs}. Sau phần mã \texttt{dummy} được giữ từ khung chương trình và giải phóng trước khi sử dụng, hàm gọi \texttt{sched\_find\_running\_proc(krnl, pid)} để tìm \texttt{PCB} của tiến trình tương ứng. Nếu không tìm thấy tiến trình, handler trả về \texttt{-1} mà không tiếp tục xử lý yêu cầu bộ nhớ.
+
+Hàm tra cứu được bổ sung trong \texttt{src/sched.c} duyệt \texttt{running\_list} dưới sự bảo vệ của \texttt{queue\_lock}, kiểm tra đồng thời \texttt{proc->pid == pid} và \texttt{proc->krnl == krnl}. Nhờ đó, handler lấy được thông tin tiến trình cần thiết để truy cập đúng cấu trúc quản lý bộ nhớ. Phạm vi khóa ở đây bảo vệ thao tác duyệt danh sách; việc bảo đảm vòng đời của con trỏ \texttt{PCB} sau khi mở khóa vẫn phụ thuộc vào cơ chế phối hợp với Scheduler và quá trình thu hồi tiến trình.
+
+\subsubsection{Xử lý các thao tác bộ nhớ trong syscall 17}
+
+Sau khi xác định được tiến trình gọi, \texttt{\_\_sys\_memmap()} kiểm tra trường \texttt{regs->a1} theo tập mã thao tác được định nghĩa trong \texttt{include/libmem.h}. Mỗi mã sử dụng các trường tham số theo ngữ nghĩa riêng, vì vậy cần phân biệt \textit{số hiệu syscall} (\texttt{17}) với \textit{mã thao tác bên trong syscall} (các giá trị từ \texttt{1} đến \texttt{5}).
+
+\begin{center}
+\begin{tabular}{|p{0.30\linewidth}|c|p{0.48\linewidth}|}
+\hline
+\textbf{Thao tác} & \textbf{Mã} & \textbf{Xử lý trong \texttt{\_\_sys\_memmap()}} \\ \hline
+\texttt{SYSMEM\_MAP\_OP} & 1 & Gọi \texttt{vmap\_pgd\_memset()} để xử lý yêu cầu liên quan tới ánh xạ bảng trang. \\ \hline
+\texttt{SYSMEM\_INC\_OP} & 2 & Xác thực VMA và kích thước trong chế độ MM64, sau đó trả kết quả từ \texttt{inc\_vma\_limit()}. \\ \hline
+\texttt{SYSMEM\_SWP\_OP} & 3 & Gọi \texttt{\_\_mm\_swap\_page()} để xử lý yêu cầu hoán đổi trang. \\ \hline
+\texttt{SYSMEM\_IO\_READ} & 4 & Đọc một byte từ RAM mô phỏng tại địa chỉ vật lý \texttt{a2}, đưa kết quả vào \texttt{a3}. \\ \hline
+\texttt{SYSMEM\_IO\_WRITE} & 5 & Ghi một byte lấy từ \texttt{a3} tới địa chỉ vật lý \texttt{a2}. \\ \hline
+\end{tabular}
+\end{center}
+
+Đối với \texttt{SYSMEM\_INC\_OP}, handler từ chối \texttt{VMA ID} nằm ngoài số lượng VMA hoặc yêu cầu tăng \texttt{0} byte khi bật \texttt{MM64}. Kết quả của \texttt{inc\_vma\_limit()} được trả trực tiếp, giúp caller nhận trạng thái thất bại thay vì chỉ kiểm tra xem hàm xử lý đã được gọi hay chưa. Trong \texttt{src/libmem.c}, đường cấp phát \texttt{\_\_alloc()} sử dụng syscall \texttt{17} cho thao tác này và kiểm tra cả mã trả về lẫn mức tăng thực tế của \texttt{sbrk}.
+
+Đối với hai thao tác \texttt{SYSMEM\_IO\_READ} và \texttt{SYSMEM\_IO\_WRITE}, handler kiểm tra sự tồn tại của RAM mô phỏng, bộ nhớ lưu trữ và giới hạn địa chỉ vật lý trước khi gọi \texttt{MEMPHY\_read()} hoặc \texttt{MEMPHY\_write()}. Đường đọc/ghi thông thường tại \texttt{pg\_getval()} và \texttt{pg\_setval()} thực hiện chuyển địa chỉ ảo sang địa chỉ vật lý trước khi gửi request này. 

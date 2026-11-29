@@ -1,0 +1,52 @@
+\documentclass[twoside,final]{hcmut-report}
+\usepackage{array,longtable}
+\usepackage{fancyvrb}
+
+% Căn giữa cả khối code/log, giữ nguyên khoảng trắng và thụt dòng bên trong.
+\newenvironment{centeredverbatim}
+  {\VerbatimEnvironment\begin{center}\begin{BVerbatim}}
+  {\end{BVerbatim}\end{center}}
+
+% Các gói bổ sung có thể bật khi cần.
+% \usepackage{codespace}
+% \usepackage{array,longtable,multirow,tabularx}
+% \usepackage{caption,float}
+
+% Thông tin báo cáo mới.
+\coursename{Hệ điều hành}
+\reporttype{Báo cáo Bài tập lớn}
+\title{Mô phỏng hệ điều hành đơn giản}
+\advisor{& Nguyễn Tuấn Huy &}
+\stuname{%
+  & Trần Đình Ý          & 2414100 \\
+  & Trần Nguyễn Việt Hưng & 2411384 \\
+  & Trần Văn Minh Triết   & 2413603 \\
+  & Đặng Tiến Đạt         & 2410657 \\
+  & Nguyễn Phúc Vĩnh      & 2414001
+}
+
+\begin{document}
+
+% Tránh trùng đích liên kết khi phần nội dung đặt lại số trang.
+\hypersetup{pageanchor=false}
+\coverpage
+
+\begingroup
+\setstretch{1.08}
+\tableofcontents
+\endgroup
+% Bật các danh sách dưới đây khi báo cáo có hình hoặc bảng.
+% \listoffigures
+% \listoftables
+\clearpage
+
+\pagestyle{fancy}
+\setcounter{page}{1}
+\hypersetup{pageanchor=true}
+\input{content.tex}
+
+% Bật khi đã thêm nguồn vào refs/references.bib và trích dẫn bằng \cite{}.
+% \bibliographystyle{plainnat}
+% \bibliography{refs/references}
+
+\end{document}

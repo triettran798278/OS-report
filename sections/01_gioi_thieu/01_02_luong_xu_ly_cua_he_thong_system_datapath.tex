@@ -1,0 +1,37 @@
+% !TeX root = ../../report.tex
+\subsection{Luồng xử lý của hệ thống (System Datapath)}
+\label{subsec:01_gioi_thieu-02_luong_xu_ly}
+
+Luồng xử lý của hệ thống mô tả quá trình một tiến trình được tạo, đưa vào hàng đợi lập lịch, thực thi các chỉ thị và kết thúc trong môi trường mô phỏng Simple OS.
+
+Quy trình tổng quát được biểu diễn như sau:
+
+\begin{center}
+\textbf{LOAD \(\rightarrow\) SCHEDULE \(\rightarrow\) FETCH/DECODE \(\rightarrow\)}\\
+\textbf{EXECUTE \(\rightarrow\) MEMORY / SYSCALL / DMA \(\rightarrow\) EXIT}
+\end{center}
+
+Trong \textbf{giai đoạn nạp tiến trình}, Loader đọc thông tin và các chỉ thị của tiến trình từ thư mục \texttt{input/proc/}, sau đó khởi tạo cấu trúc khối điều khiển tiến trình (PCB – \texttt{pcb\_t}). Cấu trúc này lưu trữ những thông tin cần thiết như PID, độ ưu tiên, tập lệnh, các thanh ghi, PC và các cấu trúc quản lý bộ nhớ tương ứng.
+
+Sau khi được khởi tạo, các tiến trình được đưa vào hàng đợi lập lịch dựa trên chính sách MLQ. Scheduler lựa chọn tiến trình phù hợp dựa trên độ ưu tiên và quy tắc phân phối thời gian CPU. Những CPU được mô phỏng bằng các luồng thực thi sẽ tiếp nhận và xử lý các tiến trình được phân công.
+
+Trong \textbf{giai đoạn thực thi}, CPU liên tục thực hiện các chu trình Fetch, Decode và Execute thông qua hàm \texttt{run()}. Tùy theo loại chỉ thị, hệ thống sẽ chuyển yêu cầu đến các thành phần xử lý tương ứng, bao gồm phép toán số học, truy cập User Memory, thao tác trên Kernel Memory, systemcall hoặc yêu cầu truyền dữ liệu DMA.
+
+Đối với các thao tác bộ nhớ, hệ thống sử dụng cơ chế MM64 để chuyển đổi địa chỉ ảo thành địa chỉ vật lý thông qua cấu trúc bảng trang năm cấp, gồm PGD, P4D, PUD, PMD và PT. Phân hệ quản lý bộ nhớ thực hiện việc cấp phát trang, quản lý các khung trang vật lý và xử lý page swapping khi cần thiết. Các thao tác trên bộ nhớ User và Kernel được quản lý thông qua những cấu trúc quản lý bộ nhớ tương ứng, kết hợp với việc kiểm tra địa chỉ và giới hạn vùng nhớ nhằm hạn chế truy cập không hợp lệ.
+
+Đối với System Call, tiến trình gửi yêu cầu đến các hàm xử lý ở mức Kernel. Trước khi thực hiện thao tác, hệ thống kiểm tra mã lệnh, tham số và các điều kiện truy cập liên quan. Cơ chế sao chép dữ liệu giữa User Space và Kernel Space được sử dụng để hỗ trợ trao đổi dữ liệu giữa hai không gian địa chỉ theo những quy tắc kiểm tra đã xây dựng. Thay vì yêu cầu CPU trực tiếp thực hiện toàn bộ thao tác sao chép dữ liệu theo phương thức đồng bộ, hệ thống cho phép gửi yêu cầu DMA để được xử lý bất đồng bộ. Sau khi quá trình truyền dữ liệu kết thúc, hàm callback tương ứng được sử dụng để thông báo trạng thái hoàn thành. Cơ chế này giúp mô phỏng sự tách biệt giữa hoạt động thực thi của CPU và quá trình truyền dữ liệu, đồng thời thể hiện cách một hệ điều hành phối hợp nhiều tác vụ có thể diễn ra đồng thời.
+
+Do hệ thống hỗ trợ nhiều CPU mô phỏng và các thành phần Kernel có thể hoạt động đồng thời, \textbf{Synchronization} đóng vai trò quan trọng trong việc duy trì tính nhất quán của dữ liệu. Các critical sections được bảo vệ bằng mutex và những cơ chế phối hợp thích hợp nhằm hạn chế các tình huống tranh chấp tài nguyên trong quá trình quản lý hàng đợi, cập nhật thông tin bộ nhớ và cấp phát khung trang vật lý.
+
+Cuối cùng, khi tiến trình hoàn thành toàn bộ tập lệnh, hệ thống chuyển sang \textbf{giai đoạn kết thúc}. Tại đây, hệ điều hành thực hiện các thao tác kết thúc tiến trình và thu hồi những tài nguyên liên quan theo cơ chế quản lý của hệ thống.
+
+Trong mô hình DMA bất đồng bộ cần mô tả, CPU gửi yêu cầu DMA và có thể tiếp tục thực thi nếu thiết kế cho phép, trong khi Co-processor xử lý việc truyền dữ liệu. Nhánh này cần được theo dõi riêng từ lúc gửi request đến lúc phát sinh completion và cập nhật trạng thái; cách thông báo hoàn tất phải được xác nhận từ mã nguồn.
+
+% TODO [Trần Nguyễn Việt Hưng; Đặng Tiến Đạt]: Mục tiêu: Bổ sung nhánh DMA bất đồng bộ vào datapath hiện có.
+% TODO EXPLAIN: CPU gửi yêu cầu DMA rồi có thể tiếp tục thực thi nếu thiết kế cho phép; Co-processor truyền dữ liệu; completion/callback là một nhánh riêng.
+% TODO CODE: Đối chiếu run(), điểm submit DMA, job queue, worker và hàm completion theo source cuối.
+% TODO FLOW: Tách luồng CPU và luồng DMA; thể hiện thời điểm request, tiến trình xử lý và thông báo hoàn tất.
+% TODO FIGURE: Sequence Diagram hoặc Timeline CPU - DMA; giữ sơ đồ LOAD/SCHEDULE làm ngữ cảnh.
+% TODO TABLE: Bảng sự kiện gồm request ID, CPU/thread, thời điểm submit và completion nếu có công cụ đo.
+% TODO TEST: Log chứng minh có hoạt động CPU giữa submit và completion; thử yêu cầu không hợp lệ và shutdown.
+% TODO VERIFY: Không suy ra tính bất đồng bộ chỉ từ tên hàm hoặc thứ tự vài dòng log; xác nhận callback/IRQ thực tế. Dấu chấm rời trong bản thảo cũ cần tác giả duyệt.

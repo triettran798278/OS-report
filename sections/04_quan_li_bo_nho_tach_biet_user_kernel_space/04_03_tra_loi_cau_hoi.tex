@@ -1,0 +1,53 @@
+% !TeX root = ../../report.tex
+\subsection{Trả lời câu hỏi}
+\label{subsec:04_quan_ly_bo_nho-03_tra_loi_cau_hoi}
+
+\noindent\textbf{Câu hỏi:} Động cơ chính của việc kết hợp segmentation với paging trong quản lý bộ nhớ là gì? Phương pháp kết hợp này khắc phục những hạn chế vốn có của từng kỹ thuật khi được sử dụng độc lập như thế nào?
+
+\medskip
+\noindent\textbf{Trả lời:}
+
+Mỗi kỹ thuật quản lý bộ nhớ đều mang lại những ưu điểm nhất định. Tuy nhiên, cả pure segmentation và pure paging đều tồn tại những hạn chế vốn có.
+
+\noindent\textbf{Hạn chế của pure segmentation:} Pure segmentation gặp phải tình trạng external fragmentation do các vùng nhớ trống bị phân tán theo thời gian. Nó cũng làm việc chia sẻ code và data ở mức chi tiết trở nên khó khăn hơn bởi vì quá trình chia sẻ thường được thực hiện ở cấp độ segment. Hơn nữa, việc swapping toàn bộ segment có thể diễn ra chậm và kém hiệu quả, đặc biệt khi các segment có kích thước lớn.
+
+\noindent\textbf{Hạn chế của pure paging:} Pure paging loại bỏ tình trạng external fragmentation nhưng có thể gây ra internal fragmentation trong page cuối cùng của một vùng nhớ được cấp phát. Nó cũng không biểu diễn một cách tường minh các vùng logic của chương trình như code, heap và stack, do bộ nhớ chỉ được tổ chức dưới dạng các page. Hơn nữa, cơ chế bảo vệ được áp dụng ở cấp độ page thay vì dựa trên các segment có ý nghĩa logic đối với chương trình.
+
+\medskip
+\noindent\textbf{So sánh các kỹ thuật quản lý bộ nhớ}
+
+\begingroup
+\small
+\setstretch{1.0}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.27\linewidth-1.5\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.22\linewidth-1.5\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.22\linewidth-1.5\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.29\linewidth-1.5\tabcolsep\relax}@{}}
+\caption{So sánh Segmentation, Paging và phương pháp kết hợp}
+\label{tab:so-sanh-segmentation-paging} \\
+\toprule
+\textbf{Tiêu chí} & \textbf{Pure Segmentation} & \textbf{Pure Paging} & \textbf{Segmentation with Paging} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tiêu chí} & \textbf{Pure Segmentation} & \textbf{Pure Paging} & \textbf{Segmentation with Paging} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+External Fragmentation & Nghiêm trọng & Không có & Giảm đáng kể \\
+\addlinespace
+Internal Fragmentation & Không có & Có thể xảy ra & Được giảm thiểu \\
+\addlinespace
+Phân nhóm logic & Được hỗ trợ & Không tường minh & Được hỗ trợ \\
+\addlinespace
+Chia sẻ ở mức chi tiết & Khó thực hiện & Dễ thực hiện & Dễ thực hiện \\
+\addlinespace
+Swapping Efficiency & Chậm do phải swap toàn bộ segment & Nhanh do swap theo từng page & Nhanh do swap theo từng page \\
+\addlinespace
+Mức độ chi tiết của cơ chế bảo vệ & Mức thô & Mức chi tiết & Cả cấp độ segment và page \\
+\end{longtable}
+\endgroup
+
+Động cơ chính của phương pháp kết hợp này là tận dụng khả năng tổ chức bộ nhớ theo cấu trúc logic của segmentation, chẳng hạn như các vùng code, data và stack, đồng thời duy trì tính linh hoạt và hiệu quả của paging. Phương pháp kết hợp này giúp giảm tình trạng external fragmentation, hỗ trợ demand paging và chia sẻ bộ nhớ ở cấp độ page, đồng thời vẫn duy trì cách tổ chức bộ nhớ dựa trên các vùng logic có ý nghĩa của chương trình.
+
+% TODO VERIFY [Trần Đình Ý; Nguyễn Phúc Vĩnh]: Q4: đối chiếu bảng fragmentation/sharing với tài liệu môn học; không coi segmentation là đã hiện thực.
+% TODO EVIDENCE: Giữ nguyên câu hỏi và câu trả lời đã có; bổ sung tài liệu/source/log trước khi duyệt. Chưa gán VERIFIED.

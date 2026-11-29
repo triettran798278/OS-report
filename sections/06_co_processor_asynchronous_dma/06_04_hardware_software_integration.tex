@@ -1,0 +1,15 @@
+% !TeX root = ../../report.tex
+\subsection{Hardware-Software Integration}
+\label{subsec:hk261-6-4}
+
+% Nguồn: DMA_report.docx, mục 1.1 và 1.2.2.
+Phần tích hợp kết nối phần mềm mô phỏng hệ điều hành, luồng Co-processor, mô hình RTL \nolinkurl{Vdma_top} và lớp giao tiếp DPI (Direct Programming Interface). Phần mềm chuẩn bị descriptor; Co-processor chuyển descriptor cho RTL; các hàm DPI cung cấp đường đọc/ghi tới RAM dùng chung và cơ chế báo hoàn tất.
+
+\begin{itemize}
+  \item \textbf{Gửi tác vụ từ phần mềm:} hàm \nolinkurl{libmem_dma_memcpy()} trong \texttt{src/libmem.c} chuẩn bị bộ ba \texttt{(spa, dpa, size)}, gồm địa chỉ vật lý nguồn, địa chỉ vật lý đích và kích thước truyền, rồi đưa yêu cầu vào hàng đợi.
+  \item \textbf{Điều phối mô phỏng RTL:} luồng \nolinkurl{co_processor} khởi tạo mô phỏng qua \nolinkurl{rtl_dma_init_simulation()}, nhận tác vụ từ \nolinkurl{dpi_rtl_pop_job()} và nạp descriptor vào \nolinkurl{Vdma_top}.
+  \item \textbf{Giao tiếp bộ nhớ:} các thao tác đọc và ghi từ 32-bit được thực hiện qua \nolinkurl{dpi_bank_read32_legacy()} và \nolinkurl{dpi_bank_write32_legacy()}. Lớp bus kiểm tra phạm vi tại \nolinkurl{memory_bank_get_ptr()} trước khi truy cập RAM vật lý.
+  \item \textbf{Báo hoàn tất:} khi RTL kết thúc tác vụ, cờ \nolinkurl{ch_done} và hàm \nolinkurl{dma_done_callback()} nối trạng thái hoàn tất về phía phần mềm. Khi dừng hệ thống, \nolinkurl{dpi_rtl_shutdown()} phối hợp với vòng lặp xử lý để các tác vụ còn lại được hoàn thành trước khi giải phóng tài nguyên.
+\end{itemize}
+
+Việc gắn trực tiếp \texttt{os.mram->storage} vào bank bộ nhớ giúp CPU và DMA nhìn thấy cùng vùng dữ liệu, không cần tạo một bản sao RAM riêng cho mô hình RTL. Cơ chế đánh địa chỉ trên đường giao tiếp này được trình bày ở mục~\ref{subsec:hk261-6-5}.

@@ -1,0 +1,116 @@
+% !TeX root = ../../report.tex
+\clearpage
+\subsection{Kết quả mô phỏng DMA}
+\label{subsec:hk261-6-6}
+
+% Nguồn: hai log dma_testbench do người dùng cung cấp trong hội thoại.
+% Chỉ chuẩn hóa xuống dòng và bỏ mã HTML khoảng trắng; các khối dưới là trích đoạn.
+% Không có assertion/checksum toàn vùng hoặc thông tin thời gian trong log.
+Mô phỏng được thực hiện bằng \nolinkurl{dma_testbench} với hai kích thước truyền là $512$ byte và $1024$ byte. Cả hai lần chạy đều khởi tạo bank bộ nhớ số $0$ có dung lượng $1\,048\,576$ byte ($1$ MiB), khởi tạo mô phỏng \nolinkurl{dma_rtl} và gọi \nolinkurl{dpi_dma_copy} để sao chép từ địa chỉ \texttt{0x1000} sang \texttt{0x2000}. Hai địa chỉ này tương ứng với các giá trị thập phân $4096$ và $8192$ trong log.
+
+Trước khi truyền, tám byte đầu của vùng nguồn lần lượt là \texttt{0x01} đến \texttt{0x08}, còn tám byte đầu của vùng đích đều bằng \texttt{0x00}. Kết quả mong đợi ở phần dữ liệu được in ra là các byte đích nhận đúng mẫu nguồn, đồng thời các byte nguồn giữ nguyên sau thao tác sao chép.
+
+\par\medskip
+\noindent\begin{minipage}{\linewidth}
+\subsubsection{Testcase sao chép 512 byte}
+
+Testcase thứ nhất sao chép $512$ byte từ \texttt{0x1000} sang \texttt{0x2000}. Các bước gọi RTL và dữ liệu trước/sau được thể hiện trong trích đoạn log sau:
+
+\begingroup
+\footnotesize
+\setstretch{1.0}
+\begin{centeredverbatim}
+ dpi_dma_copy: src=4096, dst=8192, len=512
+ Before copy:
+   src[0] = 0x01, src[1] = 0x02
+   src[2] = 0x03, src[3] = 0x04
+   src[4] = 0x05, src[5] = 0x06
+   src[6] = 0x07, src[7] = 0x08
+   dst[0] = 0x00, dst[1] = 0x00
+   dst[2] = 0x00, dst[3] = 0x00
+   dst[4] = 0x00, dst[5] = 0x00
+   dst[6] = 0x00, dst[7] = 0x00
+
+ Calling RTL DMA...
+ DMA completed
+
+ After copy:
+   src[0] = 0x01, src[1] = 0x02
+   src[2] = 0x03, src[3] = 0x04
+   src[4] = 0x05, src[5] = 0x06
+   src[6] = 0x07, src[7] = 0x08
+   dst[0] = 0x01, dst[1] = 0x02
+   dst[2] = 0x03, dst[3] = 0x04
+   dst[4] = 0x05, dst[5] = 0x06
+   dst[6] = 0x07, dst[7] = 0x08
+\end{centeredverbatim}
+\endgroup
+
+Log ghi nhận thông báo \texttt{DMA completed} sau khi gọi RTL. Sau sao chép, \texttt{dst[0]} đến \texttt{dst[7]} đổi từ $0$ sang đúng các giá trị \texttt{0x01} đến \texttt{0x08}; các byte nguồn tương ứng không thay đổi. Như vậy, testcase $512$ byte nhận được thông báo hoàn tất và phần dữ liệu được hiển thị khớp với kết quả mong đợi.
+\end{minipage}
+
+\par\medskip
+\noindent\begin{minipage}{\linewidth}
+\subsubsection{Testcase sao chép 1024 byte}
+
+Testcase thứ hai giữ nguyên địa chỉ nguồn, địa chỉ đích và mẫu dữ liệu ban đầu, đồng thời tăng kích thước yêu cầu lên \texttt{length=1024}. Trích đoạn log của lần chạy này như sau:
+
+\begingroup
+\footnotesize
+\setstretch{1.0}
+\begin{centeredverbatim}
+ dpi_dma_copy: src=4096, dst=8192, len=1024
+ Before copy:
+   src[0] = 0x01, src[1] = 0x02
+   src[2] = 0x03, src[3] = 0x04
+   src[4] = 0x05, src[5] = 0x06
+   src[6] = 0x07, src[7] = 0x08
+   dst[0] = 0x00, dst[1] = 0x00
+   dst[2] = 0x00, dst[3] = 0x00
+   dst[4] = 0x00, dst[5] = 0x00
+   dst[6] = 0x00, dst[7] = 0x00
+
+ Calling RTL DMA...
+ DMA completed
+
+ After copy:
+   src[0] = 0x01, src[1] = 0x02
+   src[2] = 0x03, src[3] = 0x04
+   src[4] = 0x05, src[5] = 0x06
+   src[6] = 0x07, src[7] = 0x08
+   dst[0] = 0x01, dst[1] = 0x02
+   dst[2] = 0x03, dst[3] = 0x04
+   dst[4] = 0x05, dst[5] = 0x06
+   dst[6] = 0x07, dst[7] = 0x08
+\end{centeredverbatim}
+\endgroup
+
+Tương tự testcase thứ nhất, log ghi nhận \texttt{DMA completed}. Tám byte đầu của vùng đích nhận đúng mẫu nguồn, còn tám byte đầu của vùng nguồn vẫn giữ nguyên. Khi tăng kích thước yêu cầu từ $512$ lên $1024$ byte, kết quả quan sát tại các vị trí được in ra vẫn khớp với dữ liệu mong đợi.
+\end{minipage}
+
+\clearpage
+\subsubsection{Tổng hợp và giải thích kết quả}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Kết quả hai testcase sao chép DMA}
+  \label{tab:hk261-dma-test-cases}
+  \begingroup
+  \small
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{\dimexpr0.42\linewidth-6\tabcolsep\relax}@{}}
+    \toprule
+    \textbf{Độ dài} & \textbf{Nguồn / đích} & \textbf{Hoàn tất} & \textbf{Dữ liệu quan sát sau copy} \\
+    \midrule
+    $512$ byte & \texttt{0x1000} / \texttt{0x2000} & \texttt{DMA completed} & Tám byte đích khớp nguồn; tám byte nguồn giữ nguyên. \\
+    \addlinespace
+    $1024$ byte & \texttt{0x1000} / \texttt{0x2000} & \texttt{DMA completed} & Tám byte đích khớp nguồn; tám byte nguồn giữ nguyên. \\
+    \bottomrule
+  \end{tabular}
+  \endgroup
+\end{table}
+
+Hai lần chạy đều cho thấy chuỗi thao tác khởi tạo bộ nhớ, khởi tạo mô phỏng RTL, gọi DMA, nhận thông báo hoàn tất và đọc lại dữ liệu đích. Bảng~\ref{tab:hk261-dma-test-cases} cho thấy phần dữ liệu được hiển thị đáp ứng kết quả mong đợi ở cả hai kích thước yêu cầu.
+
+Log của mỗi testcase chỉ in tám byte đầu của nguồn và đích, chưa có phép so sánh hoặc checksum cho toàn bộ $512$ hay $1024$ byte. Vì vậy, kết quả xác nhận sự khớp đúng của các byte được quan sát và sự xuất hiện của thông báo hoàn tất; chưa đủ để khẳng định toàn bộ vùng truyền đã được kiểm tra. Các log cũng không chứa mốc thời gian để đánh giá thông lượng hay mức độ chồng lấp CPU--DMA.

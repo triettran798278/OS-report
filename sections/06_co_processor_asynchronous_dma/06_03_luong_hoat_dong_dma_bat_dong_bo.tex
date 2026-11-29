@@ -1,0 +1,35 @@
+% !TeX root = ../../report.tex
+\subsection{Luồng hoạt động DMA bất đồng bộ}
+\label{subsec:hk261-6-3}
+
+% Nguồn: DMA_report.docx, mục 1.1; hình trích nguyên từ word/media/image1.jpeg.
+% Chuẩn hóa g_q_mem trong một câu của tài liệu thành g_q_sem như phần khởi tạo.
+Hoạt động của CPU và Co-processor được chia thành ba giai đoạn: khởi tạo, xử lý bất đồng bộ và kết thúc, như Hình~\ref{fig:dma-async-lifecycle}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth,height=0.45\textheight,keepaspectratio]{graphics/dma/luong_hoat_dong_dma.jpeg}
+  \caption{Luồng hoạt động bất đồng bộ giữa CPU và Co-processor DMA}
+  \label{fig:dma-async-lifecycle}
+\end{figure}
+
+\subsubsection{Khởi tạo}
+
+Trong \texttt{main()}, hệ thống cấp phát RAM vật lý \texttt{mram}, khởi tạo hàng đợi vòng \nolinkurl{g_dma_queue} và đặt bộ đếm semaphore \nolinkurl{g_q_sem} bằng $0$. Sau đó, hệ thống tạo các luồng \nolinkurl{ld_routine}, \nolinkurl{cpu_routine} và \nolinkurl{co_processor} để thực hiện công việc tương ứng.
+
+Luồng Loader gắn \texttt{os.mram} và nạp các tiến trình để CPU thực thi. Đồng thời, Co-processor gọi \nolinkurl{rtl_dma_init_simulation()}, gắn RAM vật lý lên System Bus qua \nolinkurl{memory_bank_attach()}, rồi vào vòng lặp lấy tác vụ bằng \nolinkurl{dpi_rtl_pop_job()}. Khi chưa có yêu cầu, Co-processor chờ tại \nolinkurl{sem_wait(\&g_q_sem)}.
+
+\subsubsection{Xử lý bất đồng bộ}
+
+\begin{enumerate}
+  \item Khi gặp lệnh \nolinkurl{DMA_MEMCPY}, CPU tiền dịch địa chỉ nguồn và đích sang địa chỉ vật lý, chiếm spinlock để ghi descriptor vào hàng đợi, rồi mở khóa và phát tín hiệu qua semaphore. CPU trả về sau bước bàn giao, không chờ toàn bộ quá trình truyền kết thúc.
+  \item CPU tiếp tục thực thi các lệnh kế tiếp. Ở nhánh xử lý DMA, Co-processor được đánh thức, lấy descriptor và nạp vào mô hình \nolinkurl{Vdma_top} để RTL thực hiện các thao tác đọc/ghi bộ nhớ.
+  \item Khi truyền xong, RTL bật cờ \texttt{ch\_done = 1}; cơ chế hoàn tất gọi \nolinkurl{dma_done_callback()} để báo \texttt{DMA completed}. Thông báo này đánh dấu kết thúc tác vụ, tách biệt với thời điểm CPU gửi yêu cầu.
+  \item CPU có thể phát yêu cầu mới khi gặp lệnh \nolinkurl{DMA_MEMCPY} tiếp theo. Co-processor quay lại \nolinkurl{dpi_rtl_pop_job()} để xử lý tác vụ kế tiếp hoặc ngủ khi hàng đợi rỗng.
+\end{enumerate}
+
+\subsubsection{Kết thúc}
+
+Sau khi các luồng CPU và Loader hoàn tất, \texttt{main()} gọi \nolinkurl{dpi_rtl_shutdown()} để phát tín hiệu dừng rồi chờ luồng Co-processor kết thúc. Co-processor tiếp tục xử lý các tác vụ còn tồn trong hàng đợi, chỉ thoát khi đã rút cạn hàng đợi; sau đó gỡ RAM khỏi bus bằng \nolinkurl{memory_bank_detach()} và kết thúc phần tài nguyên thời gian mô phỏng bằng \nolinkurl{stop_timer()}.
+
+Trình tự này giữ cho RAM còn tồn tại trong thời gian các yêu cầu DMA đang được xử lý. Sơ đồ mô tả quan hệ giữa các bước thực thi, không biểu diễn thời gian đo hay mức độ chồng lấp định lượng giữa CPU và DMA.

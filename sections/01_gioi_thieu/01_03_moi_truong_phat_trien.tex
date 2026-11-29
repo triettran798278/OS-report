@@ -1,0 +1,16 @@
+% !TeX root = ../../report.tex
+\subsection {Setup môi trường}
+\label{subsec:01_gioi_thieu-03_moi_truong_phat_trien}
+
+% Nguồn: mô tả môi trường phát triển do người dùng cung cấp trong hội thoại.
+% Không tự bổ sung phiên bản công cụ hoặc kết quả build chưa được cung cấp.
+\begingroup
+\setlength{\emergencystretch}{3em}
+
+Dự án Simple OS được phát triển chủ yếu trên môi trường \textbf{Ubuntu Linux chạy thông qua máy ảo VMware}. Chương trình được xây dựng bằng ngôn ngữ \textbf{C và C++}, trong đó C đảm nhiệm các thành phần chính của hệ điều hành như CPU, Scheduler, System Call và Memory Management, còn C++ được sử dụng để tích hợp và điều khiển bộ mô phỏng DMA.
+
+Quá trình biên dịch được quản lý bằng \textbf{Makefile}, sử dụng GCC và G++ để tạo chương trình thực thi \texttt{os}. Hệ thống sử dụng thư viện \textbf{POSIX Threads (\texttt{pthread})} nhằm mô phỏng nhiều CPU hoạt động đồng thời và thực hiện đồng bộ hóa giữa các luồng. Đối với phần Co-processor, dự án sử dụng \textbf{Verilator} để tích hợp mô hình phần cứng DMA được mô tả bằng RTL vào chương trình mô phỏng C/C++. Nhóm có thể biên dịch toàn bộ hệ thống bằng lệnh \texttt{make os} hoặc biên dịch riêng bộ kiểm thử DMA bằng \texttt{make dma}.
+
+Mã nguồn được tổ chức trong thư mục \texttt{src/}, các tệp khai báo nằm trong \texttt{include/}, còn dữ liệu mô phỏng được lưu trong thư mục \texttt{input/}. Các kịch bản kiểm thử được thực thi thông qua chương trình \texttt{os} hoặc tập lệnh \texttt{run.sh}, với kết quả được ghi lại để phục vụ việc phân tích và đánh giá. Ngoài ra, nhóm sử dụng \textbf{Git và GitHub} để quản lý phiên bản, phân chia công việc, kiểm tra mã nguồn và tích hợp các chức năng thông qua Pull Request.
+
+\endgroup

@@ -1,0 +1,91 @@
+% !TeX root = ../../report.tex
+\subsection{Trả lời câu hỏi}
+\label{subsec:05_phan_trang_da_cap-03_tra_loi_cau_hoi}
+
+\noindent\textbf{Câu hỏi:} Việc mở rộng hierarchical paging lên $N$ cấp mang lại những lợi ích gì?
+
+\medskip
+\noindent\textbf{Trả lời:}
+
+Việc mở rộng hierarchical paging lên $N$ cấp mang lại nhiều lợi ích trong quá trình quản lý không gian địa chỉ ảo có kích thước lớn. Bằng cách chỉ cấp phát các cấu trúc page table khi cần thiết và tổ chức quá trình address translation theo cấu trúc phân cấp, hệ thống có thể cải thiện hiệu quả sử dụng bộ nhớ, khả năng mở rộng và tính linh hoạt.
+
+Những lợi ích chính của việc mở rộng như:
+
+\begin{itemize}
+  \item \textbf{Memory Efficiency:} Các page table chỉ được cấp phát cho những vùng địa chỉ ảo thực sự được sử dụng. Ngược lại, single-level page table yêu cầu một bảng có kích thước rất lớn, ngay cả đối với một tiến trình có kích thước nhỏ.
+
+  \item \textbf{Không gian địa chỉ thưa:} Các chương trình hiện đại thường chứa những khoảng địa chỉ không được sử dụng có kích thước lớn giữa các vùng nhớ như heap và stack. Multilevel paging giúp tránh việc cấp phát page table cho những khoảng địa chỉ trống này.
+
+  \item \textbf{Cấp phát Page Table theo yêu cầu:} Các page table ở cấp thấp hơn chỉ được khởi tạo khi cần thiết. Nhờ đó, một tiến trình có thể bắt đầu thực thi chỉ với các cấu trúc page table ở cấp cao nhất.
+
+  \item \textbf{Sharing:} Các tiến trình có thể chia sẻ một số ánh xạ địa chỉ được lựa chọn ở các cấp cao hơn, chẳng hạn như kernel mappings, đồng thời vẫn duy trì các mapping riêng biệt ở những cấp thấp hơn.
+
+  \item \textbf{Khả năng mở rộng đối với hệ thống 64-bit:} Multilevel paging giúp việc quản lý không gian địa chỉ ảo có kích thước rất lớn trở nên khả thi trong thực tế, đặc biệt đối với các hệ thống sử dụng kiến trúc 64-bit.
+\end{itemize}
+
+\bigskip
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{Câu hỏi:} Những ưu điểm và nhược điểm của paging và cấp phát bộ nhớ liên tục là gì?
+
+\medskip
+\noindent\textbf{Trả lời:}
+
+Paging và cấp phát bộ nhớ liên tục là hai kỹ thuật quản lý bộ nhớ cơ bản. Mỗi kỹ thuật có những sự đánh đổi khác nhau về hiệu quả sử dụng bộ nhớ, hiệu năng, khả năng mở rộng và độ phức tạp trong quá trình hiện thực.
+\par
+\end{minipage}
+\par
+
+Ưu điểm và nhược điểm của hai phương pháp được tổng hợp trong hai bảng dưới đây.
+
+\medskip
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{1. Contiguous Memory Allocation (Cấp phát bộ nhớ liên tục)}
+
+\begingroup
+\small
+\setstretch{1.0}
+\captionof{table}{Ưu điểm và nhược điểm của Contiguous Memory Allocation}
+\label{tab:uu-nhuoc-diem-cap-phat-lien-tuc}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}@{}}
+\toprule
+\textbf{Ưu điểm} & \textbf{Nhược điểm} \\
+\midrule
+\textbf{Simple Implementation:} Việc hiện thực đơn giản, chỉ yêu cầu sử dụng base register và limit register. & \textbf{External Fragmentation:} Bộ nhớ trống bị phân tán thành các vùng nhớ không liên tục (holes). \\
+\addlinespace
+\textbf{High Performance:} Hiệu năng cao do không phát sinh chi phí tra cứu page table trong quá trình address translation. & \textbf{Compaction Overhead:} Có thể phải thường xuyên thực hiện compaction (dồn bộ nhớ), gây tiêu tốn tài nguyên CPU. \\
+\addlinespace
+\textbf{No Page Table Overhead:} Tiết kiệm bộ nhớ do không cần sử dụng page table. & \textbf{Limited Scalability:} Kích thước của tiến trình không thể vượt quá dung lượng RAM vật lý trong mô hình cấp phát liên tục thuần túy. \\
+\addlinespace
+\textbf{Efficient Sequential Access:} Hiệu quả đối với các thao tác truy cập bộ nhớ tuần tự. & \textbf{Difficult Sharing:} Việc chia sẻ bộ nhớ giữa các tiến trình gặp nhiều khó khăn. \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{minipage}
+
+\medskip
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{2. Paging (Phân trang)}
+
+\begingroup
+\small
+\setstretch{1.0}
+\captionof{table}{Ưu điểm và nhược điểm của Paging}
+\label{tab:uu-nhuoc-diem-paging}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.50\linewidth-\tabcolsep\relax}@{}}
+\toprule
+\textbf{Ưu điểm} & \textbf{Nhược điểm} \\
+\midrule
+\textbf{Không có External Fragmentation:} Sử dụng các frame có kích thước cố định, loại bỏ external fragmentation và không cần thực hiện compaction. & \textbf{Internal Fragmentation:} Page cuối cùng của một tiến trình có thể chứa một phần bộ nhớ không được sử dụng. \\
+\addlinespace
+\textbf{Efficient Memory Usage:} Các page có thể được nạp vào những frame không liên tục trong bộ nhớ vật lý. & \textbf{Memory Overhead:} Các page table chiếm dụng thêm một phần bộ nhớ vật lý. \\
+\addlinespace
+\textbf{Virtual Memory:} Khi kết hợp với cơ chế virtual memory, cho phép thực thi các tiến trình có không gian địa chỉ lớn hơn dung lượng RAM vật lý. & \textbf{Performance Impact:} Quá trình address translation yêu cầu thêm các lần truy cập bộ nhớ để tra cứu page table. \\
+\addlinespace
+\textbf{Easy Sharing:} Nhiều tiến trình có thể chia sẻ các đoạn code hoặc thư viện chung thông qua cơ chế chia sẻ page. & \textbf{Page Fault Penalty:} Khi page fault yêu cầu nạp page từ ổ đĩa, thời gian xử lý lớn hơn đáng kể so với truy cập trực tiếp vào RAM. \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{minipage}
+
+% TODO VERIFY [Nguyễn Phúc Vĩnh; Trần Đình Ý]: Q5/Q6: xác nhận giả định về hierarchical paging, sharing, translation cost và cấp phát liên tục.
+% TODO EVIDENCE: Giữ nguyên câu hỏi và câu trả lời đã có; bổ sung tài liệu/source/log trước khi duyệt. Chưa gán VERIFIED.

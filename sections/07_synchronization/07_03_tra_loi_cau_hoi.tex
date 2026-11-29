@@ -1,0 +1,52 @@
+% !TeX root = ../../report.tex
+\subsection{Trả lời câu hỏi}
+\label{subsec:07_synchronization-03_tra_loi_cau_hoi}
+
+\noindent\textbf{Câu hỏi:} Điều gì sẽ xảy ra nếu cơ chế synchronization không được xử lý trong Simple OS? Hãy minh họa vấn đề này bằng kết quả thực thi của bài tập lớn hoặc bằng một ví dụ từ các thao tác kernel-memory được bổ sung.
+
+\medskip
+\noindent\textbf{Trả lời:}
+
+Nếu không có các cơ chế synchronization phù hợp, chẳng hạn như mutex, Simple OS có thể gặp phải những race condition nghiêm trọng khi nhiều thread, bao gồm loader, các CPU và timer, đồng thời truy cập vào các cấu trúc dữ liệu dùng chung. Những hậu quả chính bao gồm:
+
+\begin{itemize}
+  \item \textbf{Sự mất ổn định của scheduler:} Các thao tác enqueue và dequeue được thực hiện đồng thời trên \texttt{mlq\_ready\_queue} có thể làm hỏng con trỏ, làm mất tiến trình hoặc khiến nhiều CPU cùng dispatch một tiến trình. Điều này dẫn đến hành vi lập lịch không xác định.
+
+  \item \textbf{Memory Corruption:} Việc truy cập đồng thời vào \texttt{mm\_struct}, các VMA hoặc \texttt{free\_fp\_list} trong bộ nhớ chính có thể dẫn đến sự thiếu nhất quán giữa các page-table entry, tình trạng cấp phát bộ nhớ chồng lấn khi hai tiến trình cùng được cấp phát một physical frame, cũng như làm hỏng dữ liệu trong heap hoặc stack.
+
+  \item \textbf{Thực thi không xác định:} Kết quả thực thi trở nên thiếu nhất quán giữa các lần chạy khác nhau, khiến quá trình debugging và verification trở nên khó khăn và kém tin cậy.
+\end{itemize}
+
+\begingroup
+\small
+\setstretch{1.0}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.22\linewidth-1.5\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.23\linewidth-1.5\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.17\linewidth-1.5\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.38\linewidth-1.5\tabcolsep\relax}@{}}
+\caption{Các điểm có nguy cơ xảy ra tranh chấp tài nguyên trong quá trình mô phỏng}
+\label{tab:tranh-chap-tai-nguyen-mo-phong} \\
+\toprule
+\textbf{Kịch bản} & \textbf{Tài nguyên dùng chung} & \textbf{Lock} & \textbf{Kết quả quan sát được} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Kịch bản} & \textbf{Tài nguyên dùng chung} & \textbf{Lock} & \textbf{Kết quả quan sát được} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{sched\_1} & MLQ ready queue & \texttt{queue\_lock} & PID 4 có thể được thực thi trước PID 2 tại slot 7, nhưng cấu trúc queue vẫn đảm bảo tính hợp lệ. \\
+\addlinespace
+\texttt{os\_2\_mlq\_paging} & \texttt{symrgtbl}, page table & \texttt{mmvm\_lock} & PID 1 duy trì page-table context riêng; PID 4 sau đó được cấp một page-table context khác. \\
+\addlinespace
+\texttt{os\_2\_mlq\_paging} & \texttt{kcpooltbl} & \texttt{mmvm\_lock} & Các thao tác kmalloc và cache allocation hoàn thành mà không làm hỏng trạng thái bộ nhớ. \\
+\addlinespace
+\texttt{os\_1\_mlq\_paging} & Virtual-memory metadata & \texttt{mmvm\_lock} & Bốn CPU thực hiện các thao tác bộ nhớ xen kẽ nhau, nhưng mỗi tiến trình vẫn hoàn thành quá trình thực thi một cách chính xác. \\
+\end{longtable}
+\endgroup
+
+Trong kịch bản \texttt{sched\_1}, loader và CPU có thể cập nhật ready queue tại cùng một thời điểm chuyển tiếp giữa các time slot. Do đó, thứ tự dispatch của các tiến trình có thể thay đổi, mặc dù không có tiến trình nào bị mất. Và ở trong kịch bản \texttt{os\_2\_mlq\_paging}, hai tiến trình \texttt{m2s} được thực thi trong khi các CPU khác vẫn đang hoạt động. Nhờ sử dụng \texttt{mmvm\_lock}, mỗi tiến trình duy trì page-table context riêng trong quá trình cấp phát bộ nhớ ở cả user space và kernel space.
+
+Nếu không có các lock này, việc cập nhật đồng thời ready queue hoặc memory metadata có thể dẫn đến những hậu quả như sự thiếu nhất quán của region table, dữ liệu page-table dump bị xung đột hoặc các thao tác kernel-memory không thể thực hiện thành công. Các lần thực thi có sử dụng synchronization đều hoàn thành bình thường, qua đó cho thấy vai trò quan trọng của mutex trong việc đảm bảo tính đúng đắn của quá trình thực thi trên hệ thống multi-CPU.
+
+% TODO VERIFY [Trần Nguyễn Việt Hưng; Đặng Tiến Đạt]: Q7: các PID/time slot/context và khẳng định hoàn thành bình thường phải dẫn tới log HK261; chưa có evidence trong project LaTeX.
+% TODO EVIDENCE: Giữ nguyên câu hỏi và câu trả lời đã có; bổ sung tài liệu/source/log trước khi duyệt. Chưa gán VERIFIED.

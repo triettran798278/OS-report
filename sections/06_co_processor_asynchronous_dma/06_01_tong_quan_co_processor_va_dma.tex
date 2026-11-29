@@ -1,0 +1,11 @@
+% !TeX root = ../../report.tex
+\subsection{Tổng quan về Co-processor và DMA}
+\label{subsec:hk261-6-1}
+
+% Nguồn: DMA_report.docx do người dùng cung cấp, mục 1.1 và 1.2.
+% Bản thảo được biên tập từ tài liệu, chưa đối chiếu mã nguồn hoặc log chạy.
+Trong Simple OS, Co-processor đảm nhiệm việc truyền dữ liệu bằng DMA (Direct Memory Access), giúp tách công việc sao chép khỏi luồng thực thi lệnh của CPU. CPU chuẩn bị yêu cầu gồm địa chỉ nguồn, địa chỉ đích và kích thước; Co-processor nhận yêu cầu và điều khiển mô hình phần cứng RTL thực hiện đọc/ghi trên RAM vật lý dùng chung.
+
+Với cách sao chép do CPU thực hiện, luồng CPU phải tiến hành các thao tác đọc và ghi dữ liệu. Với DMA bất đồng bộ, CPU bàn giao bộ mô tả tác vụ cho hàng đợi rồi tiếp tục chạy lệnh kế tiếp, trong khi Co-processor xử lý việc truyền dữ liệu. Việc gửi yêu cầu và việc hoàn tất truyền là hai thời điểm riêng biệt; gửi thành công chưa có nghĩa là dữ liệu đích đã sẵn sàng.
+
+Cơ chế này được tổ chức theo mô hình Producer--Consumer: các luồng CPU là bên tạo yêu cầu, còn luồng \nolinkurl{co_processor} là bên nhận và thực thi. Luồng Co-processor đóng vai trò điều phối mô phỏng; việc truyền dữ liệu được thực hiện qua mô hình RTL \nolinkurl{Vdma_top} và các hàm giao tiếp bộ nhớ. Vì vậy, cần phân biệt luồng phần mềm chạy mô phỏng với khối DMA RTL mà luồng đó điều khiển.
