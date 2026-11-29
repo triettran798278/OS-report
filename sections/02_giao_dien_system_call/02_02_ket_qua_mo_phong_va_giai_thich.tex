@@ -1,0 +1,95 @@
+% !TeX root = ../../report.tex
+\subsection{Kết quả mô phỏng và giải thích}
+\label{subsec:02_loi_goi_he_thong-02_ket_qua_mo_phong}
+
+\subsubsection{Kịch bản và nguồn dữ liệu đánh giá}
+
+Phần này sử dụng các kịch bản có sẵn trong bản mã nguồn nhóm cung cấp: \path{input/os_syscall_list}, \texttt{input/os\_syscall} và \texttt{input/os\_sc}. Testcase được bổ sung log thực nghiệm có dòng quan sát mã trả về của lệnh.
+
+\begin{center}                                    
+    \begin{tabular}{|p{0.23\linewidth}|p{0.32\linewidth}|p{0.35\linewidth}|}
+        \hline
+        \textbf{Kịch bản}          & \textbf{Đầu vào}                         & \textbf{Mục tiêu kiểm tra}                         \\ \hline
+        \texttt{os\_syscall\_list} & \texttt{sc1}: chỉ thị \texttt{syscall 0} & Kiểm tra bảng đăng ký và khả năng liệt kê syscall. \\ \hline
+    \end{tabular}
+\end{center}
+
+\texttt{Syscall} 101 và 401 chưa test vì trong đề chưa hiện thực.
+
+\subsubsection{Kiểm thử syscall liệt kê system call}
+\label{subsubsec:syscall-list-test}
+
+% Nguồn: nội dung testcase và log thực nghiệm do người dùng cung cấp.
+% Không tự bổ sung commit, lệnh chạy hoặc kết quả cho những syscall khác.
+\textbf{Mục tiêu và chương trình đầu vào.}
+Testcase kiểm tra khả năng tiếp nhận syscall số \texttt{0}, gọi hàm xử lý được đăng ký với tên \nolinkurl{sys_listsyscall} và xuất danh sách các syscall đã đăng ký.
+
+Chương trình \path{input/proc/sc1} gồm một lệnh:
+
+\begin{centeredverbatim}                                    
+    20 1
+    syscall 0
+\end{centeredverbatim}
+
+Dòng đầu khai báo độ ưu tiên mặc định là \texttt{20} và số lượng lệnh là \texttt{1}. Lệnh \texttt{syscall 0} yêu cầu hệ thống liệt kê bảng syscall. Cấu hình chạy gán lại độ ưu tiên của tiến trình thành \texttt{15}, như thể hiện ở dòng nạp tiến trình trong log.
+
+\textbf{Log thực nghiệm.} 
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}                                    
+    Time slot   0
+    ld_routine
+    Time slot   1
+    Loaded a process at input/proc/sc1, PID: 1 PRIO: 15
+    CPU 0: Dispatched process  1
+    0-sys_listsyscall
+    17-sys_memmap
+        [OBS] pid=1 pc=0 rc=0
+    Initialized dma_rtl simulation
+    Time slot   2
+    CPU 0: Processed  1 has finished
+    CPU 0 stopped
+\end{centeredverbatim}
+\endgroup
+
+\textbf{Phân tích kết quả.}
+Bảng~\ref{tab:syscall-list-log} giải thích các sự kiện chính trong bản ghi thực nghiệm.
+
+\begingroup
+\small
+\setstretch{1.0}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.40\linewidth-\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.60\linewidth-\tabcolsep\relax}@{}}
+    \caption{Phân tích log testcase liệt kê syscall}
+    \label{tab:syscall-list-log}                                                                                                                                                                             \\
+    \toprule
+    \textbf{Nội dung log}                                       & \textbf{Ý nghĩa}                                                                                                                           \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Nội dung log}                                       & \textbf{Ý nghĩa}                                                                                                                           \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    \texttt{Loaded a process} với \texttt{PID: 1 PRIO: 15}      & Loader nạp chương trình \texttt{sc1}, gán PID \texttt{1} và độ ưu tiên \texttt{15} theo cấu hình chạy.                                     \\
+    \addlinespace
+    \texttt{CPU 0: Dispatched process 1}                        & Scheduler cấp CPU cho tiến trình để thực thi lệnh.                                                                                         \\
+    \addlinespace
+    \nolinkurl{0-sys_listsyscall} và \nolinkurl{17-sys_memmap}  & Hàm xử lý in đúng hai mục đã đăng ký trong bảng syscall.                                                                                   \\
+    \addlinespace
+    \texttt{[OBS] pid=1 pc=0 rc=0}                              & Lệnh tại PC \texttt{0} của tiến trình PID \texttt{1} trả mã thành công \texttt{0}. Dòng này do chương trình quan sát bổ sung khi kiểm thử. \\
+    \addlinespace
+    \texttt{Processed 1 has finished} và \texttt{CPU 0 stopped} & Tiến trình hoàn tất và CPU kết thúc mô phỏng.                                                                                              \\
+\end{longtable}
+\endgroup
+
+\textbf{Testcase đạt yêu cầu kiểm thử chức năng liệt kê syscall.} Các \texttt{syscall} được liệt kê là \texttt{syscall} 0 và 17, theo đúng với đặc tả.
+
+% TODO [Hung]: Bổ sung ngày, môi trường, mã commit và lệnh chạy cho log
+% os_syscall_list đã cung cấp; chạy lại os_syscall và os_sc trên bản build cuối.
+% TODO [Hung]: Thêm test có kiểm soát cho syscall 17 (hợp lệ và không hợp lệ)
+% cùng mã trả về thực tế để minh họa kiểm tra tham số và bảo vệ vùng nhớ.
+% TODO [Hung]: Nếu cung cấp bảng PASS/FAIL, phải phân biệt test đã chạy
+% với test còn đề xuất; không đánh dấu PASS khi chưa có log hoặc assert.

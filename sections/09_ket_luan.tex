@@ -1,0 +1,17 @@
+% !TeX root = ../report.tex
+\section{Kết luận}
+\label{sec:09_ket_luan}
+
+% Nguồn: nội dung Kết luận do người dùng cung cấp trong hội thoại.
+% Giữ đánh số tự động: Kết luận là chương 8 sau khi bỏ chương kiểm thử tích hợp.
+% Dùng thuật ngữ system call theo yêu cầu thống nhất trước đó.
+\begingroup
+\setlength{\emergencystretch}{3em}
+
+Bài tập lớn đã giúp nhóm xây dựng và tích hợp các thành phần chính của một hệ điều hành mô phỏng, bao gồm bộ lập lịch đa hàng đợi ưu tiên (MLQ), cơ chế quản lý bộ nhớ ảo 64-bit với bảng trang năm cấp (MM64), hoán đổi trang (Swapping), giao diện system call và cơ chế phân tách bộ nhớ User--Kernel. Bên cạnh các thành phần truyền thống, học kỳ này nhóm còn tích hợp Co-processor với bộ điều khiển DMA được mô phỏng bằng RTL thông qua Verilator, hướng đến việc xử lý các yêu cầu truyền dữ liệu theo phương thức bất đồng bộ. Việc tổ chức các vùng nhớ Small, Medium và Large cũng cho phép nhóm tiếp cận cách phân loại vùng cấp phát theo mô hình bố trí bộ nhớ được đề bài định hướng.
+
+Trong quá trình hiện thực, nhóm đã vận dụng các kiến thức về quản lý tiến trình, lập lịch CPU, chuyển đổi địa chỉ ảo sang địa chỉ vật lý, quản lý khung trang và kiểm soát truy cập bộ nhớ. Các thao tác đồng thời trên hàng đợi lập lịch và dữ liệu quản lý bộ nhớ được phối hợp bằng mutex; cơ chế Timer sử dụng biến điều kiện, trong khi hàng đợi yêu cầu DMA sử dụng thao tác nguyên tử để hạn chế tranh chấp khi nhiều luồng cùng truy cập. Bài tập lớn cũng giúp nhóm nâng cao kỹ năng lập trình hệ thống bằng C/C++, lập trình đa luồng với POSIX Threads, tích hợp phần mềm với mô hình phần cứng và phối hợp phát triển mã nguồn thông qua Git và GitHub.
+
+Nhìn chung, bài tập lớn đã kết nối các kiến thức lý thuyết của môn Hệ điều hành với quá trình thiết kế và triển khai một hệ thống có nhiều thành phần tương tác. Những kinh nghiệm thu được tạo nền tảng cho việc nghiên cứu sâu hơn về quản lý tài nguyên, lập trình hệ thống đồng thời và tích hợp phần cứng--phần mềm trong tương lai.
+
+\endgroup

@@ -1,0 +1,41 @@
+% !TeX root = ../../report.tex
+\subsection{Tổng quan về Simple OS}
+\label{subsec:01_gioi_thieu-01_tong_quan}
+
+Bài tập lớn này tập trung vào việc xây dựng và mô phỏng một hệ điều hành đơn giản, được gọi là \emph{Simple OS}. Hệ thống mô phỏng các cơ chế cốt lõi của hệ điều hành, bao gồm lập lịch tiến trình, quản lý bộ nhớ ảo, cung cấp các service ở mức Kernel, truyền dữ liệu bất đồng bộ và đồng bộ hóa trong môi trường nhiều CPU.
+
+Đề tài lần này chú trọng vào mô hình quản lý bộ nhớ 64-bit, tăng cường sự phân tách giữa User Space và Kernel Space và hướng tới cơ chế truy cập bộ nhớ trực tiếp bất đồng bộ. 
+
+Các thành phần chính của hệ thống bao gồm:
+
+\begin{itemize}  
+  \item \textbf{Process Scheduling:} Sử dụng thuật toán Multilevel Queue – MLQ để quản lý độ ưu tiên, hàng đợi sẵn sàng, phân phối tiến trình cho CPU và thời lượng thực thi của từng tiến trình.
+        
+  \item \textbf{Quản lý bộ nhớ :} Triển khai cơ chế paging 64-bit với cấu trúc bảng trang năm cấp, hỗ trợ ánh xạ địa chỉ ảo sang địa chỉ vật lý, cấp phát vùng nhớ ảo, quản lý các khung trang vật lý và hoán đổi trang.
+        
+  \item \textbf{Kernel Isolation:} Xây dựng các cơ chế phân biệt bộ nhớ User và Kernel, kiểm tra tính hợp lệ của yêu cầu truy cập bộ nhớ và hỗ trợ sao chép dữ liệu có kiểm soát giữa hai không gian địa chỉ.
+        
+  \item \textbf{System Call Interface:} Cung cấp cơ chế để tiến trình gửi yêu cầu đến Kernel nhằm thực hiện các thao tác quản lý bộ nhớ và sử dụng những service hệ thống theo giao diện được quy định.
+        
+  \item \textbf{Asynchronous DMA:} Mô phỏng cơ chế truyền dữ liệu giữa các vùng nhớ theo phương thức bất đồng bộ. CPU không phải trực tiếp thực hiện toàn bộ quá trình sao chép dữ liệu, trong khi việc hoàn tất thao tác DMA được thông báo thông qua cơ chế callback.
+        
+  \item \textbf{Synchronization:} Sử dụng mutex và các cơ chế phối hợp giữa những luồng thực thi nhằm hạn chế race condition khi nhiều CPU hoặc thành phần hệ thống đồng thời truy cập các tài nguyên dùng chung, chẳng hạn như hàng đợi lập lịch và cấu trúc quản lý bộ nhớ.
+        
+\end{itemize}
+
+Mục tiêu tổng quát của bài tập lớn là tích hợp các thành phần trên thành một hệ thống mô phỏng có khả năng thực thi tiến trình, quản lý tài nguyên, kiểm soát truy cập bộ nhớ và phối hợp các hoạt động đồng thời một cách nhất quán.
+
+% TODO [Trần Nguyễn Việt Hưng; Đặng Tiến Đạt]: Mục tiêu: Đặt phạm vi HK261 và giới thiệu đủ các thành phần trước khi đi vào hiện thực.
+% TODO EXPLAIN: CPU, Loader, Scheduler, Kernel, Memory Manager, Co-processor và DMA; phân biệt mục tiêu thiết kế với chức năng đã kiểm chứng.
+% TODO CODE: Lập danh sách module và entry point từ source cuối; không suy diễn tên cấu trúc DMA.
+% TODO FLOW: Theo dõi từ nạp tiến trình đến kết thúc và các điểm giao tiếp giữa phân hệ.
+% TODO FIGURE: Đối chiếu sơ đồ tổng thể ở mục 1.4.
+% TODO TABLE: Bảng ánh xạ thành phần - vai trò - file mã nguồn, bổ sung sau khi có source.
+% TODO TEST: Dẫn tới test tích hợp ở chương 8; chỉ gắn kết quả khi có log.
+% TODO VERIFY: Bản thảo do nhóm cung cấp chưa phải bằng chứng hiện thực; xác minh riêng mô hình bộ nhớ và OS dùng để phát triển.
+
+% BẢN THẢO CŨ ĐỂ ĐỐI CHIẾU: mô tả macOS trước khi phân biệt layout và development environment
+% Không đưa bản thảo chưa được kiểm chứng vào nội dung PDF hiện hành.
+\iffalse  
+  Đề tài lần này chú trọng vào mô hình quản lý bộ nhớ 64-bit, tăng cường sự phân tách giữa không gian User Space và Kernel Space, triển khai cơ chế truy cập bộ nhớ trực tiếp bất đồng bộ  và đáp ứng yêu cầu phát triển trên môi trường macOS.
+\fi

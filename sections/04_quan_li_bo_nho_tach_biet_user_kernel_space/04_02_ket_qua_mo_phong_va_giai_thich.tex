@@ -1,0 +1,104 @@
+% !TeX root = ../../report.tex
+\subsection{Kết quả mô phỏng và giải thích}
+\label{subsec:04_quan_ly_bo_nho-02_ket_qua_mo_phong}
+
+% Nguồn: cấu hình, chương trình m1s và log do người dùng cung cấp.
+% Log đầy đủ: logs/memory/m1s_standalone.log; không chạy lại OS.
+\begingroup
+\setlength{\emergencystretch}{3em}
+
+\subsubsection{Kiểm thử cấp phát và thu hồi vùng nhớ}
+
+\textbf{Mục tiêu.} Testcase dưới đây kiểm tra quá trình cấp phát vùng nhớ cho tiến trình, giải phóng vùng đã cấp và tiếp tục cấp phát sau khi có vùng được thu hồi. Chương trình sử dụng \nolinkurl{input/proc/m1s} có sẵn trong source gốc; cấu hình \nolinkurl{m1s_standalone} được bổ sung để chạy riêng chương trình này với dung lượng RAM phù hợp.
+
+\textbf{Cấu hình mô phỏng.} Hệ thống sử dụng một CPU, quantum bằng $2$ và một tiến trình:
+
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+2 1 1
+1048576 16777216 0 0 0
+0 m1s 0
+\end{centeredverbatim}
+\endgroup
+
+\textbf{Chương trình kiểm thử.} Nội dung \nolinkurl{input/proc/m1s} gồm:
+
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+1 6
+alloc 300 0
+alloc 100 1
+free 0
+alloc 100 2
+free 2
+free 1
+\end{centeredverbatim}
+\endgroup
+
+Dòng đầu khai báo độ ưu tiên mặc định là $1$ và số lượng lệnh là $6$. Khi nạp tiến trình, độ ưu tiên được ghi đè thành $0$ theo cấu hình mô phỏng. PC bắt đầu từ $0$; các giá trị $0$, $1$, $2$ trong lệnh được dùng để nhận diện vùng nhớ trong chế độ paging. Bảng~\ref{tab:m1s-instructions} mô tả từng lệnh.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các lệnh trong chương trình kiểm thử \texttt{m1s}}
+  \label{tab:m1s-instructions}
+  \begingroup
+  \small
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}>{\centering\arraybackslash}p{0.07\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{\dimexpr0.68\linewidth-4\tabcolsep\relax}@{}}
+    \toprule
+    \textbf{PC} & \textbf{Lệnh} & \textbf{Ý nghĩa} \\
+    \midrule
+    $0$ & \texttt{alloc 300 0} & Cấp vùng $300$ byte, quản lý bằng ID vùng $0$. \\
+    $1$ & \texttt{alloc 100 1} & Cấp vùng $100$ byte, quản lý bằng ID vùng $1$. \\
+    $2$ & \texttt{free 0} & Giải phóng vùng $0$. \\
+    $3$ & \texttt{alloc 100 2} & Cấp vùng $100$ byte sau thao tác giải phóng, quản lý bằng ID vùng $2$. \\
+    $4$ & \texttt{free 2} & Giải phóng vùng $2$. \\
+    $5$ & \texttt{free 1} & Giải phóng vùng $1$. \\
+    \bottomrule
+  \end{tabular}
+  \endgroup
+\end{table}
+
+\par\medskip
+\noindent\begin{minipage}{\linewidth}
+\subsubsection{Log thực nghiệm}
+
+Trích các dòng nạp tiến trình, kết quả từng lệnh và kết thúc từ log thực nghiệm:
+
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+    Loaded a process at input/proc/m1s, PID: 1 PRIO: 0
+    CPU 0: Dispatched process  1
+
+[OBS] pid=1 pc=0 rc=0
+[OBS] pid=1 pc=1 rc=0
+[OBS] pid=1 pc=2 rc=0
+[OBS] pid=1 pc=3 rc=0
+[OBS] pid=1 pc=4 rc=0
+[OBS] pid=1 pc=5 rc=0
+
+    CPU 0: Processed  1 has finished
+    CPU 0 stopped
+\end{centeredverbatim}
+\endgroup
+
+Các dòng \texttt{[OBS]} được bổ sung bởi chương trình quan sát gọi hàm thực thi gốc. Mỗi dòng ghi PID, vị trí lệnh và mã trả về; \texttt{rc=0} biểu thị lệnh thực hiện thành công. Trong log đầy đủ, tiến trình hoàn tất và CPU dừng sau nhãn \texttt{Time slot 7}.
+\end{minipage}
+\par\medskip
+
+\subsubsection{Phân tích và đánh giá}
+
+Hai lệnh cấp phát đầu tiên tại PC $0$ và $1$ đều trả về $0$, tương ứng với yêu cầu tạo vùng $300$ byte và $100$ byte. Lệnh \texttt{free 0} tại PC $2$ thành công; ngay sau đó, \texttt{alloc 100 2} tại PC $3$ cũng trả về $0$, xác nhận hệ thống tiếp tục cấp phát được sau thao tác giải phóng.
+
+Cuối chương trình, \texttt{free 2} và \texttt{free 1} tại PC $4$ và $5$ đều thành công. Sáu dòng quan sát có PC liên tiếp từ $0$ đến $5$, tất cả đều ghi nhận \texttt{rc=0}; sau đó xuất hiện thông báo tiến trình hoàn tất và CPU dừng bình thường.
+
+Testcase đạt yêu cầu thực thi chuỗi cấp phát--thu hồi. Tiến trình thực hiện đủ sáu lệnh theo thứ tự, và log xác nhận cấp phát sau \texttt{free} thành công. Log chưa in địa chỉ vùng cấp phát hoặc danh sách frame trước/sau, nên việc xác định vùng vật lý nào được tái sử dụng cần được đối chiếu thêm với trạng thái quản lý bộ nhớ.
+
+\endgroup

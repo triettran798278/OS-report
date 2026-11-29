@@ -1,0 +1,31 @@
+% !TeX root = ../../report.tex
+\subsection{Hiện thực}
+\label{subsec:07_synchronization-01_hien_thuc}
+
+% Nguồn: nội dung mục 7.1 do người dùng cung cấp trong hội thoại.
+% Cần đối chiếu cùng phiên bản source với chương 6: bản mô tả này nêu
+% Co-processor chưa có shutdown/join đầy đủ, còn mục 6.3 mô tả shutdown rút cạn queue.
+\begingroup
+\setlength{\emergencystretch}{3em}
+
+\subsubsection{Đồng bộ hóa trong môi trường nhiều luồng}
+\label{subsubsec:hk261-07-01-01}
+
+Simple OS mô phỏng nhiều CPU bằng các luồng \nolinkurl{pthread}, hoạt động đồng thời với Loader, Timer và luồng Co-processor phục vụ DMA bất đồng bộ. Do các luồng cùng sử dụng hàng đợi lập lịch, thông tin quản lý bộ nhớ và RAM mô phỏng, nhóm áp dụng cơ chế đồng bộ phù hợp với từng loại tài nguyên: \textit{mutex} cho các vùng tới hạn, \textit{condition variable} để phối hợp theo nhịp thời gian và \textit{spinlock} dựa trên thao tác atomic cho hàng đợi yêu cầu DMA. Mục tiêu là hạn chế tình trạng \textit{race condition} khi nhiều luồng cùng cập nhật cấu trúc dữ liệu dùng chung.
+
+\subsubsection{Bảo vệ hàng đợi của bộ lập lịch MLQ}
+\label{subsubsec:hk261-07-01-02}
+
+Trong \nolinkurl{src/sched.c}, mutex \nolinkurl{queue_lock} được khởi tạo tại \nolinkurl{init_scheduler()} và sử dụng quanh các thao tác thêm, lấy và đưa tiến trình trở lại hàng đợi, tương ứng với \nolinkurl{add_mlq_proc()}, \nolinkurl{get_mlq_proc()} và \nolinkurl{put_mlq_proc()}. Khóa bảo vệ việc cập nhật \nolinkurl{mlq_ready_queue}, ngân sách \nolinkurl{slot[]} và danh sách tiến trình đang chạy \nolinkurl{running_list}, nhằm tránh việc các CPU cùng lấy hoặc thay đổi trạng thái một tiến trình tại cùng thời điểm.
+
+Hai hàm \nolinkurl{sched_find_running_proc()} và \nolinkurl{sched_remove_running_proc()} cũng sử dụng \nolinkurl{queue_lock} khi tra cứu hoặc loại bỏ PCB trong \nolinkurl{running_list}. Điều này hỗ trợ đường xử lý System Call xác định tiến trình theo PID mà không trực tiếp duyệt danh sách khi nó đang được chỉnh sửa. Khóa chỉ bảo vệ thời gian tra cứu; việc sử dụng con trỏ PCB sau khi mở khóa vẫn phụ thuộc vào quản lý vòng đời tiến trình.
+
+\subsubsection{Đồng bộ hóa khi quản lý và sao chép bộ nhớ}
+\label{subsubsec:hk261-07-01-03}
+
+Trong \nolinkurl{src/libmem.c}, nhóm sử dụng hai mutex độc lập: \nolinkurl{mmvm_lock} cho các thao tác trên bộ nhớ User và \nolinkurl{kmm_lock} cho bộ nhớ Kernel. \nolinkurl{mmvm_lock} được đặt tại các đường cấp phát, giải phóng, đọc và ghi vùng User nhằm bảo vệ thông tin VMA, bảng vùng nhớ và các thao tác cập nhật liên quan. \nolinkurl{kmm_lock} được dùng khi cấp phát Kernel Memory và tra cứu, đọc hoặc ghi các vùng Kernel, trong đó có metadata liên kết vùng nhớ với PID sở hữu.
+
+Khi truy cập đồng thời hai không gian bộ nhớ, như trong các hàm xác thực copy và \nolinkurl{libmem_dma_memcpy()}, mã nguồn lấy khóa theo thứ tự \nolinkurl{mmvm_lock} rồi đến \nolinkurl{kmm_lock} và mở khóa theo thứ tự ngược lại. Thứ tự cố định giúp giảm nguy cơ \textit{deadlock} do các đường xử lý đồng thời lấy nhiều mutex. Tuy nhiên, trong các hàm sao chép User--Kernel theo từng byte, bước xác thực ban đầu và các thao tác sao chép không được bao bọc bởi một vùng khóa chung kéo dài đến hết quá trình truyền; vì vậy chưa thể coi toàn bộ phép sao chép là thao tác nguyên tử.
+
+
+\endgroup

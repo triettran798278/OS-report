@@ -1,0 +1,54 @@
+% !TeX root = ../../report.tex
+\subsection{Trả lời câu hỏi}
+\label{subsec:02_loi_goi_he_thong-03_tra_loi_cau_hoi}
+
+\noindent\textbf{Câu hỏi:} Hãy trình bày những ưu điểm và nhược điểm của việc sử dụng unified system call interface để thao tác với các thành phần khác nhau trong hệ thống, ví dụ như các thao tác đọc, ghi và giải phóng đối với tập tin, bộ nhớ, thiết bị I/O. Trong phần phân tích, hãy xem xét cách mà cơ chế trừu tượng này ảnh hưởng đến thiết kế hệ điều hành, sự đánh đổi về hiệu năng, độ phức tạp trong việc xử lý lỗi và sự cân bằng giữa tính khả chuyển và tính hiệu quả.
+
+\medskip
+\noindent\textbf{Trả lời:}
+
+\begingroup
+\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{\dimexpr0.22\linewidth-2\tabcolsep-1.333333\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr0.39\linewidth-2\tabcolsep-1.333333\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{\dimexpr0.39\linewidth-2\tabcolsep-1.333333\arrayrulewidth\relax}|}
+    \caption{Ưu điểm và nhược điểm của giao diện system call thống nhất}
+    \label{tab:unified-system-call}                                                                                                                                                                                  \\
+    \hline
+    \textbf{Tiêu chí} & \textbf{Ưu điểm}                                                                                                                                                       & \textbf{Nhược điểm} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Tiêu chí} & \textbf{Ưu điểm}                                                                                                                                                       & \textbf{Nhược điểm} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    \textbf{Thiết kế hệ điều hành}
+                      & Trừu tượng hóa nhất quán tập tin, bộ nhớ, pipe, socket và thiết bị I/O; giúp kiến trúc trực quan ở user-space và gom đầu mối điều phối trong kernel.
+                      & Khó biểu đạt chức năng đặc thù nên cần cơ chế phụ như \texttt{ioctl}; dễ gây \textit{abstraction leakage} khi lộ thao tác thừa (như định vị trên socket, luồng ký tự).                       \\
+    \hline
+    \textbf{Hiệu năng}
+                      & Tận dụng chung luồng kiểm tra và điều phối trong kernel, giúp giảm mã xử lý trùng lặp giữa các tài nguyên và nâng cao tốc độ phát triển, bảo trì.
+                      & Tầng điều phối và kiểm tra tổng quát làm tăng chi phí thực thi (\textit{overhead}), đồng thời hạn chế khả năng tối ưu riêng theo từng kiến trúc phần cứng.                                   \\
+    \hline
+    \textbf{Xử lý lỗi}
+                      & Cung cấp quy ước nhận lỗi đồng nhất cho nhiều loại tài nguyên, giúp ứng dụng và thư viện chuẩn kiểm tra, xử lý ngoại lệ đơn giản và nhất quán hơn.
+                      & Phải ánh xạ lỗi đặc thù từ nhiều subsystem về một tập mã lỗi chung nên dễ làm mất ngữ cảnh chi tiết, gây khó khăn khi chẩn đoán nguyên nhân gốc.                                             \\
+    \hline
+    \textbf{Tính khả chuyển và tính hiệu quả}
+                      & Dễ tái sử dụng thư viện chuẩn và tiện ích hệ thống; cho phép ứng dụng chuyển đổi linh hoạt giữa các nguồn dữ liệu I/O với thay đổi mã nguồn tối thiểu.
+                      & Khó đạt hiệu quả tối đa cho mọi tác vụ; thực tế vẫn cần bổ sung các system call chuyên biệt cho những tài nguyên đòi hỏi tốc độ hoặc thao tác đặc thù.                                       \\
+\end{longtable}
+\endgroup
+
+\bigskip
+\noindent\textbf{Câu hỏi:} Khi một system call thực thi trong thời gian quá dài, hệ điều hành phát hiện và xử lý trường hợp đó như thế nào?
+
+\medskip
+\noindent\textbf{Trả lời:}
+
+\textbf{Cơ chế nhận diện:} Để ngăn chặn tình trạng treo hệ thống và tình trạng process starvation, hệ điều hành triển khai một số cơ chế phát hiện nhằm giám sát các system call có thời gian thực thi quá dài. Cơ chế chủ yếu là Periodic Timer Interrupt, sử dụng các ngắt được kích hoạt định kỳ bởi hardware timer. Cơ chế này cho phép giành lại quyền điều khiển CPU từ tiến trình đang thực thi, kể cả khi tiến trình đang thực thi một system call, và chuyển quyền điều khiển CPU về scheduler. Trong những trường hợp treo nghiêm trọng, khi kernel bị đình trệ và không thể xử lý các ngắt thông thường, hệ thống sử dụng hardware watchdog timer. Nếu kernel không thể reset watchdog này định kì thì cơ chế này có thể kích hoạt một NMI (Non-Maskable Interrupt) để giành lại quyền điều khiển lại hệ thống. Kernel có thể triển khai cơ chế phát hiện đình trệ bằng cách giám sát các chỉ số phản ánh tiến độ thực thi, chẳng hạn như sự thay đổi của PC và số lượng instruction đã thực thi. Nếu một thread bị mắc kẹt trong kernel space mà không đạt được tiến triển, thread đó sẽ được đánh dấu là đang bị đình trệ (stalled). Cuối cùng, kernel thực hiện giám sát các cơ chế khóa trên tài nguyên dùng chung. Nếu một system call bị block khi chờ mutex hoặc semaphore trong thời gian quá dài thì lock-monitoring có thể đánh dấu thread đó là có nguy cơ xảy ra deadlock hoặc resource starvation.
+
+\textbf{Chiến lược xử lý:} Sau khi phát hiện một system call thực thi quá lâu hoặc bị đình trệ, hệ điều hành áp dụng nhiều cách xử lý khác nhau nhằm khôi phục tính ổn định của hệ thống và đảm bảo tính công bằng trong scheduling. Trong preemptive kernel, scheduler xử lý các system call thuộc loại CPU-bound bằng cách tạm dừng tiến trình đang thực thi tại những điểm cho phép preemption, lưu lại trạng thái thực thi và thực hiện context switch sang một tiến trình khác đang ở trạng thái ready. Đối với các thao tác I/O-bound bị block trong khi chờ phản hồi từ các thiết bị phần cứng có tốc độ chậm, system call có thể áp dụng cơ chế timeout. Khi vượt quá thời gian chờ cho phép, system call sẽ kết thúc với mã lỗi chẳng hạn như \texttt{-ETIMEDOUT}, từ đó cho phép ứng dụng thực hiện các biện pháp phục hồi phù hợp. Kernel cũng có thể sử dụng cơ chế signal delivery để gián đoạn các system call đang bị block bằng cách gửi một software signal, chẳng hạn như \texttt{SIGALRM} hoặc \texttt{SIGINT}. Nếu trạng thái chờ cho phép bị gián đoạn và signal có handler tương ứng, thread có thể chuyển sang thực thi signal handler. Nếu thread đang thực thi trong một multi-threaded application có hỗ trợ thread cancellation, cơ chế này có thể được sử dụng để kết thúc thread gặp sự cố và thu hồi các tài nguyên liên quan một cách an toàn khi điều kiện cho phép. Cuối cùng, trong trường hợp kernel bị treo nghiêm trọng, khi deadlock khiến hệ thống không thể tiếp tục hoạt động bình thường, hệ điều hành có thể thực hiện kernel panic hoặc khởi động lại hệ thống. Quá trình này dừng hoạt động của hệ thống nhằm hạn chế các hậu quả nghiêm trọng hơn và khởi động lại máy để khôi phục các dịch vụ.
+
+% TODO VERIFY [Trần Nguyễn Việt Hưng]: Q1/Q2: thống nhất syscall và syscall chạy lâu; xác minh nhận định kernel/preemption/timeout theo mô hình thực tế.
+% TODO EVIDENCE: Giữ nguyên câu hỏi và câu trả lời đã có; bổ sung tài liệu/source/log trước khi duyệt. Chưa gán VERIFIED.

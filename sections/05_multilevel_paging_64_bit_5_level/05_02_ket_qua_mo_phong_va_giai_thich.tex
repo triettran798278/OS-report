@@ -1,0 +1,124 @@
+% !TeX root = ../../report.tex
+\subsection{Kết quả mô phỏng và giải thích}
+\label{subsec:05_phan_trang_da_cap-02_ket_qua_mo_phong}
+
+% Nguồn: mô tả và kết quả testcase walk do người dùng cung cấp.
+% Phiên bản được báo cáo: 97ce20d. Log PASS lưu tại logs/memory/walk.log.
+% Mã kết thúc 0 và kết quả assert được cung cấp trong mô tả; không chạy lại test.
+\begingroup
+\setlength{\emergencystretch}{3em}
+
+\subsubsection{Mục tiêu và dữ liệu kiểm thử}
+
+Testcase \texttt{walk} kiểm tra khả năng tạo và truy xuất một ánh xạ trang thông qua cấu trúc bảng trang \textbf{năm cấp}, từ PGD $\rightarrow$ P4D $\rightarrow$ PUD $\rightarrow$ PMD $\rightarrow$ PT đến frame vật lý.
+
+Testcase chạy trên phiên bản \textbf{\texttt{97ce20d}}, bật chế độ \nolinkurl{MM64}, với kích thước trang \textbf{4096 byte}. Bảng~\ref{tab:five-level-walk-input} trình bày các chỉ số và frame đích được chọn.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Dữ liệu kiểm thử duyệt bảng trang năm cấp}
+  \label{tab:five-level-walk-input}
+  \begingroup
+  \small
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.65\linewidth}>{\centering\arraybackslash}p{\dimexpr0.35\linewidth-2\tabcolsep\relax}@{}}
+    \toprule
+    \textbf{Thành phần} & \textbf{Giá trị} \\
+    \midrule
+    Chỉ số PGD & $1$ \\
+    Chỉ số P4D & $2$ \\
+    Chỉ số PUD & $3$ \\
+    Chỉ số PMD & $4$ \\
+    Chỉ số PT & $5$ \\
+    Offset trong trang & $0$ \\
+    Số hiệu frame vật lý đích & $7$ \\
+    \bottomrule
+  \end{tabular}
+  \endgroup
+\end{table}
+
+Địa chỉ ảo được xây dựng từ năm chỉ số:
+
+\begingroup
+\centering
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+addr_t va = ((addr_t)1 << 48)
+          | ((addr_t)2 << 39)
+          | ((addr_t)3 << 30)
+          | ((addr_t)4 << 21)
+          | ((addr_t)5 << 12);
+\end{centeredverbatim}
+\endgroup
+
+Mỗi chỉ số chiếm $9$ bit. Phần offset chiếm $12$ bit thấp, phù hợp với kích thước trang $2^{12} = 4096$ byte.
+
+\subsubsection{Quy trình thực hiện}
+
+\textbf{Bước 1 -- Thiết lập ánh xạ.}
+Testcase tạo cấu trúc bộ nhớ và tiến trình ban đầu, sau đó gọi:
+
+\begingroup
+\centering
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+pte_set_fpn(&mm, va / 4096, 7, &proc);
+\end{centeredverbatim}
+\endgroup
+
+Hàm nhận số trang ảo \nolinkurl{va / 4096}, tạo các bảng cấp dưới cần thiết và thiết lập PTE trỏ đến frame số $7$. Giá trị trả về phải bằng $0$.
+
+\textbf{Bước 2 -- Duyệt trực tiếp cây bảng trang.}
+Từ bảng gốc \nolinkurl{mm.pgd}, testcase lần lượt truy cập:
+\[
+  \texttt{mm.pgd[1]} \rightarrow \texttt{P4D[2]}
+  \rightarrow \texttt{PUD[3]} \rightarrow \texttt{PMD[4]}
+  \rightarrow \texttt{PT[5]}.
+\]
+Tại mỗi bước, con trỏ đến bảng cấp tiếp theo được kiểm tra bằng \nolinkurl{assert()} để bảo đảm bảng đã được tạo.
+
+\textbf{Bước 3 -- Kiểm tra PTE cuối.}
+Tại \nolinkurl{PT[5]}, testcase xác nhận bit \textbf{present} được bật và số hiệu frame trong PTE bằng \textbf{7}:
+
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+assert(PAGING_PAGE_PRESENT(pt[5]));
+assert(PAGING_FPN(pt[5]) == 7);
+\end{centeredverbatim}
+\endgroup
+
+\textbf{Bước 4 -- Đối chiếu với hàm tra cứu.}
+Testcase gọi \nolinkurl{pte_get_entry()} cho cùng số trang ảo và so sánh với PTE thu được bằng cách duyệt trực tiếp:
+
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+assert(pte_get_entry(&mm, va / 4096, &proc) == pt[5]);
+\end{centeredverbatim}
+\endgroup
+
+Điều kiện này kiểm tra sự thống nhất giữa đường thiết lập ánh xạ, cấu trúc bảng trang được tạo và đường truy xuất PTE.
+
+\subsubsection{Kết quả thực nghiệm và đánh giá}
+
+Log ghi nhận:
+
+\begingroup
+\footnotesize
+\setstretch{1.0}
+\begin{centeredverbatim}
+[PASS] five-level walk: PGD[1] -> P4D[2] -> PUD[3] -> PMD[4] -> PT[5] -> frame 7
+\end{centeredverbatim}
+\endgroup
+
+Chương trình kết thúc với mã \textbf{\texttt{0}}, toàn bộ điều kiện \nolinkurl{assert()} đều thành công.
+
+\textbf{Testcase \texttt{walk} đạt yêu cầu kiểm thử ánh xạ và tra cứu bảng trang năm cấp.} Hệ thống tạo đủ các bảng cấp dưới, đặt đúng bit present và lưu đúng frame đích tại PTE. Kết quả tra cứu bằng \nolinkurl{pte_get_entry()} khớp với kết quả duyệt trực tiếp cây bảng trang.
+
+\endgroup

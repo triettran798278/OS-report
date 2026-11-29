@@ -1,0 +1,14 @@
+% !TeX root = ../../report.tex
+\subsection{Kiến trúc Asynchronous DMA}
+\label{subsec:hk261-6-2}
+
+% Nguồn: DMA_report.docx, mục 1.1. Không suy diễn chính sách khi queue đầy.
+Kiến trúc DMA bất đồng bộ sử dụng hàng đợi vòng \nolinkurl{g_dma_queue}, spinlock và semaphore \nolinkurl{g_q_sem} để phối hợp giữa bên gửi và bên xử lý yêu cầu.
+
+\begin{itemize}
+  \item \textbf{Hàng đợi vòng (circular queue):} Lưu tạm các descriptor theo thứ tự FIFO. Vùng nhớ cố định được tái sử dụng bằng cách quay vòng chỉ số; thao tác thêm hoặc lấy một phần tử có độ phức tạp $O(1)$. Khi hàng đợi còn chỗ, CPU có thể gửi thêm tác vụ trong lúc DMA đang bận.
+  \item \textbf{Spinlock:} Bảo vệ vùng cập nhật hàng đợi khi các luồng CPU và Co-processor truy cập đồng thời. Khóa chỉ được giữ trong lúc thêm/lấy descriptor và cập nhật chỉ số, sau đó được nhả trước khi thực hiện truyền dữ liệu.
+  \item \textbf{Semaphore:} Thông báo có tác vụ chờ xử lý. Bộ đếm được khởi tạo bằng $0$; sau khi đưa tác vụ vào hàng đợi, CPU phát tín hiệu đánh thức Co-processor. Khi không có việc, Co-processor ngủ tại \nolinkurl{sem_wait()} thay vì liên tục kiểm tra hàng đợi. Tín hiệu dừng cũng đánh thức luồng này để xử lý kết thúc.
+\end{itemize}
+
+Luồng yêu cầu đi từ lệnh \nolinkurl{DMA_MEMCPY} trên CPU, qua bước tiền dịch địa chỉ và hàng đợi descriptor, tới Co-processor và mô hình \nolinkurl{Vdma_top}. Mô hình RTL truy cập RAM qua System Bus rồi phát thông báo hoàn tất bằng callback. Sơ đồ ở Hình~\ref{fig:dma-async-lifecycle} thể hiện cả luồng điều khiển này và nhánh CPU tiếp tục thực thi sau khi gửi yêu cầu.

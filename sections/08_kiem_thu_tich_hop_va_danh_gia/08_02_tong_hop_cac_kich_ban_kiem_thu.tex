@@ -1,0 +1,47 @@
+% !TeX root = ../../report.tex
+\subsection{Tổng hợp các kịch bản kiểm thử}
+\label{subsec:hk261-8-2}
+
+% TODO [Trần Nguyễn Việt Hưng; Trần Văn Minh Triết; Nguyễn Phúc Vĩnh; Trần Đình Ý; Đặng Tiến Đạt]: Mục tiêu: Tạo test matrix bao phủ từng phân hệ và giao tiếp.
+% TODO EXPLAIN: Coverage theo chức năng, boundary, error path, concurrency và integration.
+% TODO CODE: Map từng test đến module/API, input và script đã có trong source cuối.
+% TODO FLOW: Test đơn vị/phân hệ -> cặp subsystem -> full OS -> đối chiếu evidence.
+% TODO FIGURE: Sơ đồ coverage nếu có ích sau khi lập matrix.
+% TODO TABLE: Matrix tám phân hệ bên dưới, bổ sung Test ID/command/log thực tế trước khi đánh giá.
+% TODO TEST: MLQ, syscall, MM64, isolation, swapping, DMA, synchronization và full OS.
+% TODO VERIFY: Các hàng là kế hoạch chưa chạy, không phải kết quả; không dùng output học kỳ cũ làm evidence HK261.
+
+\begingroup
+\small
+\setstretch{1.0}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr0.19\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.35\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.15\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.17\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.14\linewidth-1.6\tabcolsep\relax}@{}}
+\caption{Test matrix tích hợp - kế hoạch chưa thực thi}
+\label{tab:hk261-integration-matrix} \\
+\toprule
+\textbf{Phân hệ} & \textbf{Mục tiêu/kịch bản} & \textbf{Phụ trách} & \textbf{Bằng chứng} & \textbf{Tình trạng} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Phân hệ} & \textbf{Mục tiêu/kịch bản} & \textbf{Phụ trách} & \textbf{Bằng chứng} & \textbf{Tình trạng} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+MLQ Scheduler & Priority, quantum, rotation, concurrent dispatch & Triết & TODO: log/Gantt & Chưa chạy \\
+\addlinespace
+System Call & Dispatch, PID/VMA, validation và error return & Hưng & TODO: log/return & Chưa chạy \\
+\addlinespace
+MM64 & Translation, bảng năm cấp, overhead & Vĩnh & TODO: dump/counter & Chưa chạy \\
+\addlinespace
+User/Kernel Isolation & Copy hai chiều, bounds và ownership & Hưng, Vĩnh & TODO: data/log & Chưa chạy \\
+\addlinespace
+Page Swapping & Thiếu frame, victim, swap-in/out, rollback & Ý, Vĩnh & TODO: frame/PTE log & Chưa chạy \\
+\addlinespace
+Asynchronous DMA & Integrity, completion, overlap, invalid request & Đạt & TODO: trace/data & Chưa chạy \\
+\addlinespace
+Synchronization & Concurrent queue/memory, contention, shutdown & Hưng, Đạt, Ý & TODO: invariants & Chưa chạy \\
+\addlinespace
+Full OS Integration & Kết hợp tiến trình, memory, syscall và DMA theo source & Cả nhóm & TODO: end-to-end log & Chưa chạy \\
+\end{longtable}
+\endgroup

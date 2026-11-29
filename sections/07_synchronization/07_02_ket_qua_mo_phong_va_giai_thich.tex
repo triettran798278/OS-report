@@ -1,0 +1,200 @@
+% !TeX root = ../../report.tex
+\subsection{Kết quả mô phỏng và giải thích}
+\label{subsec:07_synchronization-02_ket_qua_mo_phong}
+
+% Nguồn: testcase sync_user_memory, hai trích đoạn log và bảng kết quả
+% năm lượt chạy do người dùng cung cấp, phiên bản 97ce20d.
+% Hai trích đoạn lưu dưới logs/synchronization/; không có toàn bộ log năm lượt
+% trong nội dung được cung cấp. Không chạy lại OS khi biên tập báo cáo.
+\begingroup
+\setlength{\emergencystretch}{3em}
+
+\subsubsection{Mục tiêu}
+
+Testcase dưới đây kiểm tra hoạt động của hệ thống khi \textbf{8 tiến trình chạy trên 4 CPU}, cùng thực hiện cấp phát, ghi, đọc và giải phóng bộ nhớ.
+
+Các tiến trình sử dụng bảng vùng nhớ riêng nhưng chia sẻ RAM vật lý và các cấu trúc quản lý bộ nhớ. Testcase đối chiếu dữ liệu của từng tiến trình, số lần thực thi từng lệnh và khả năng kết thúc mô phỏng khi các luồng CPU hoạt động đồng thời.
+
+Đây là testcase bổ sung, được chạy trên phiên bản mã nguồn \textbf{\texttt{97ce20d}}.
+
+\subsubsection{Cấu hình mô phỏng}
+
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+2 4 8
+1048576 16777216 0 0 0
+0 sync_mem_1 0
+0 sync_mem_2 0
+0 sync_mem_3 0
+0 sync_mem_4 0
+0 sync_mem_5 0
+0 sync_mem_6 0
+0 sync_mem_7 0
+0 sync_mem_8 0
+\end{centeredverbatim}
+\endgroup
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cấu hình và điều kiện chạy testcase \nolinkurl{sync_user_memory}}
+  \label{tab:sync-user-memory-config}
+  \begingroup
+  \small
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.62\linewidth}>{\raggedright\arraybackslash}p{\dimexpr0.38\linewidth-2\tabcolsep\relax}@{}}
+    \toprule
+    \textbf{Tham số} & \textbf{Giá trị} \\
+    \midrule
+    Số CPU & $4$ \\
+    Số tiến trình & $8$ \\
+    Quantum & $2$ đơn vị thời gian mô phỏng \\
+    RAM & $1$ MiB \\
+    SWAP đầu tiên & $16$ MiB \\
+    Độ ưu tiên của các tiến trình & $0$ \\
+    Kích thước vùng nhớ mỗi lần cấp phát & $64$ byte \\
+    Số vòng thao tác mỗi tiến trình & $8$ \\
+    Số lần chạy testcase & $5$ \\
+    Giới hạn thời gian mỗi lần chạy & $10$ giây \\
+    \bottomrule
+  \end{tabular}
+  \endgroup
+\end{table}
+
+Tất cả tiến trình được khai báo có thời điểm bắt đầu bằng $0$. Việc nạp thực tế diễn ra theo hoạt động của Loader.
+
+\subsubsection{Nội dung chương trình kiểm thử}
+
+Mỗi tiến trình thực hiện các bước sau:
+\begin{enumerate}
+  \item Cấp phát vùng nhớ $64$ byte với ID vùng $0$.
+  \item Lặp $8$ lần chuỗi thao tác \textbf{ghi $\rightarrow$ đọc $\rightarrow$ giải phóng $\rightarrow$ cấp phát lại}.
+  \item Giải phóng vùng nhớ còn lại và kết thúc.
+\end{enumerate}
+
+Ví dụ, phần đầu chương trình của PID $1$:
+
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+0 34
+alloc 64 0
+write 21 0 0
+read 0 0 5
+free 0
+alloc 64 0
+write 22 0 0
+read 0 0 5
+free 0
+alloc 64 0
+\end{centeredverbatim}
+\endgroup
+
+Với tiến trình có PID là $p$ và vòng lặp $j$ bắt đầu từ $0$, giá trị mong đợi được xác định bằng:
+\[
+  \mathrm{value} = 20 + p + j.
+\]
+Ví dụ, PID $1$ phải đọc lần lượt $21$ đến $28$, còn PID $8$ phải đọc $28$ đến $35$. Mỗi kết quả được đối chiếu theo cả PID và vị trí trong chuỗi đọc của tiến trình.
+
+\subsubsection{Phương pháp đánh giá}
+
+Bản chạy quan sát gọi các hàm thực thi gốc và bổ sung hai loại dòng log:
+
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+[OBS] pid=... pc=... rc=...
+[READ] pid=... region=... offset=... value=...
+\end{centeredverbatim}
+\endgroup
+
+Trong đó, PC là chỉ số lệnh bắt đầu từ $0$, còn \texttt{rc=0} biểu thị lệnh thực hiện thành công.
+
+Một lượt được đánh giá \textbf{PASS} khi thỏa mãn đầy đủ:
+\begin{itemize}
+  \item Mỗi tiến trình thực hiện đủ $34$ lệnh, PC lần lượt từ $0$ đến $33$.
+  \item Mỗi cặp PID/PC xuất hiện đúng một lần và trả $0$.
+  \item Tất cả giá trị đọc khớp chuỗi mong đợi của từng tiến trình.
+  \item Cả $8$ tiến trình kết thúc đúng một lần.
+  \item Cả $4$ CPU dừng, chương trình thoát với mã $0$ trong giới hạn thời gian.
+\end{itemize}
+
+\subsubsection{Log thực nghiệm}
+
+Trích các lần đọc đầu trong lượt chạy thứ nhất:
+
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+[READ] pid=1 region=0 offset=0 value=21
+[READ] pid=2 region=0 offset=0 value=22
+[READ] pid=3 region=0 offset=0 value=23
+[READ] pid=4 region=0 offset=0 value=24
+[READ] pid=5 region=0 offset=0 value=25
+[READ] pid=1 region=0 offset=0 value=22
+[READ] pid=6 region=0 offset=0 value=26
+[READ] pid=2 region=0 offset=0 value=23
+[READ] pid=7 region=0 offset=0 value=27
+[READ] pid=8 region=0 offset=0 value=28
+\end{centeredverbatim}
+\endgroup
+
+Log thể hiện thao tác của các tiến trình xen kẽ nhau. PID $1$ đọc $21$ ở vòng đầu và $22$ ở vòng tiếp theo. PID $2$ tương ứng đọc $22$ rồi $23$. Các kết quả khớp quy tắc tạo dữ liệu.
+
+Cuối phiên ghi nhận:
+
+\begingroup
+\small
+\setstretch{1.0}
+\begin{centeredverbatim}
+[OBS] pid=8 pc=33 rc=0
+Time slot  71
+    CPU 0: Processed  8 has finished
+    CPU 3: Processed  7 has finished
+    CPU 0 stopped
+    CPU 3 stopped
+\end{centeredverbatim}
+\endgroup
+
+\subsubsection{Kết quả kiểm thử}
+
+Mỗi tiến trình có:
+\[
+  1 + 8 \times 4 + 1 = 34\ \text{lệnh}.
+\]
+Do đó, mỗi lượt phải có \textbf{272 lệnh} và \textbf{64 lần đọc}. Bảng~\ref{tab:sync-user-memory-results} tổng hợp kết quả đối chiếu của năm lượt chạy.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Kết quả năm lượt chạy testcase \nolinkurl{sync_user_memory}}
+  \label{tab:sync-user-memory-results}
+  \begingroup
+  \small
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}>{\centering\arraybackslash}p{0.07\linewidth}>{\centering\arraybackslash}p{0.16\linewidth}>{\centering\arraybackslash}p{0.12\linewidth}>{\centering\arraybackslash}p{0.18\linewidth}>{\centering\arraybackslash}p{0.18\linewidth}>{\centering\arraybackslash}p{0.10\linewidth}>{\centering\arraybackslash}p{\dimexpr0.19\linewidth-12\tabcolsep\relax}@{}}
+    \toprule
+    \textbf{Lượt chạy} & \textbf{Lệnh thực thi} & \textbf{Lệnh trả lỗi} & \textbf{Đọc đúng dữ liệu} & \textbf{Tiến trình kết thúc} & \textbf{CPU dừng} & \textbf{Kết quả} \\
+    \midrule
+    $1$ & $272/272$ & $0$ & $64/64$ & $8/8$ & $4/4$ & PASS \\
+    $2$ & $272/272$ & $0$ & $64/64$ & $8/8$ & $4/4$ & PASS \\
+    $3$ & $272/272$ & $0$ & $64/64$ & $8/8$ & $4/4$ & PASS \\
+    $4$ & $272/272$ & $0$ & $64/64$ & $8/8$ & $4/4$ & PASS \\
+    $5$ & $272/272$ & $0$ & $64/64$ & $8/8$ & $4/4$ & PASS \\
+    \bottomrule
+  \end{tabular}
+  \endgroup
+\end{table}
+
+Tổng cộng, \textbf{1360 lần thực thi lệnh và 320 lần đọc} đã được đối chiếu.
+
+\subsubsection{Kết luận}
+
+\textbf{Testcase đạt yêu cầu trong cả 5 lần chạy.} Hệ thống thực thi đầy đủ chuỗi thao tác bộ nhớ của $8$ tiến trình trên $4$ CPU. Mỗi lệnh xuất hiện đúng một lần, dữ liệu đọc khớp giá trị mong đợi và mô phỏng kết thúc bình thường.
+
+\endgroup

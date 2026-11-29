@@ -1,0 +1,35 @@
+% !TeX root = ../../report.tex
+\subsection{System Bus and Memory Addressing}
+\label{subsec:hk261-6-5}
+
+% Nguồn: DMA_report.docx, mục 1.2; hình trích nguyên từ word/media/image2.jpeg.
+Toàn bộ hệ thống dùng chung một không gian RAM vật lý tại \texttt{os.mram->storage}. Tuy nhiên, CPU làm việc với địa chỉ ảo qua MMU, còn Co-processor DMA nhận địa chỉ vật lý đã được phần mềm chuẩn bị. Hình~\ref{fig:dma-bus-addressing} so sánh hai đường truy cập này.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{graphics/dma/cpu_dma_bus_addressing.jpeg}
+  \caption{So sánh đường truy cập bộ nhớ của CPU và Co-processor DMA}
+  \label{fig:dma-bus-addressing}
+\end{figure}
+
+\subsubsection{Truy cập bộ nhớ của CPU thông qua MMU}
+
+Trong user space, mỗi tiến trình quản lý các vùng địa chỉ ảo qua \nolinkurl{mm_struct} và bảng ký hiệu \texttt{symrgtbl}. Khi thực thi lệnh đọc/ghi, địa chỉ ảo 64-bit được phân tách thành số trang ảo và phần bù (offset). MMU duyệt cây bảng trang năm cấp bằng \nolinkurl{get_pte_ptr()} trong \texttt{src/mm64.c} để tìm khung trang tương ứng. Nếu trang chưa có trong RAM, hệ thống xử lý nạp/hoán đổi trang trước khi hoàn tất việc dịch sang địa chỉ vật lý.
+
+Ở đường đọc/ghi thông thường, CPU sử dụng syscall số \texttt{17}, với handler \nolinkurl{__sys_memmap()}, để kiểm tra biên địa chỉ vật lý rồi truy cập từng byte qua \nolinkurl{MEMPHY_read()} và \nolinkurl{MEMPHY_write()}. Kiểm tra phạm vi RAM tại handler cần được phân biệt với kiểm tra quyền sở hữu vùng nhớ của tiến trình, như đã phân tích ở phần giao diện system call.
+
+Trong kernel space, cơ chế \texttt{KMALLOC} cấp các khung trang vật lý liên tiếp, lưu chủ sở hữu theo PID và cập nhật ánh xạ vào bảng trang nhân dùng chung \nolinkurl{krnl_pgd}. Khi truy cập vùng này, CPU tra ánh xạ kernel để lấy địa chỉ vật lý rồi thao tác trên RAM.
+
+\subsubsection{Truy cập bộ nhớ của Co-processor DMA}
+
+Khối RTL \nolinkurl{Vdma_top} không tích hợp MMU, không xử lý địa chỉ ảo và không tự giải quyết thiếu trang. Đường truy cập DMA vì thế gồm ba bước:
+
+\begin{enumerate}
+  \item \textbf{Tiền dịch địa chỉ:} trước khi gửi tác vụ, \nolinkurl{libmem_dma_memcpy()} dùng MMU của CPU để dịch địa chỉ ảo nguồn thành \texttt{spa}, đồng thời tra ánh xạ \nolinkurl{krnl_pgd} để lấy địa chỉ vật lý đích \texttt{dpa}. Descriptor \texttt{(spa, dpa, size)} chỉ mang địa chỉ vật lý, không mang địa chỉ ảo để RTL tự dịch.
+  \item \textbf{Gắn RAM vào System Bus:} khi khởi động, Co-processor gọi \nolinkurl{memory_bank_attach()} để gắn trực tiếp con trỏ \texttt{os.mram->storage} vào \nolinkurl{g_banks[0]}. Cơ chế zero-copy này cho phép sử dụng địa chỉ vật lý như độ lệch tuyến tính trên bank bộ nhớ dùng chung.
+  \item \textbf{Truyền dữ liệu qua DPI:} RTL nhận \texttt{spa} và \texttt{dpa}, sau đó tự tăng địa chỉ thêm $4$ byte sau mỗi bước truyền từ 32-bit. Các hàm \nolinkurl{dpi_bank_read32_legacy()} và \nolinkurl{dpi_bank_write32_legacy()} truy cập RAM qua \nolinkurl{memory_bank_get_ptr()} để kiểm tra phạm vi, bỏ qua đường dịch MMU và syscall của CPU.
+\end{enumerate}
+
+Do chỉ tiền dịch địa chỉ bắt đầu của vùng nguồn, cơ chế này giả định dữ liệu nguồn nằm liên tiếp trong bộ nhớ vật lý kể từ khung trang đầu tiên. Một vùng liên tiếp về địa chỉ ảo chưa bảo đảm thỏa điều kiện này. Ngoài ra, kiểm tra phạm vi ở lớp bus chỉ xác nhận địa chỉ nằm trong bank; kiểm tra này không tự thay thế việc xác thực quyền truy cập theo tiến trình ở phía phần mềm.
+
+Kích thước $4$ byte trong sơ đồ thể hiện đơn vị truyền của đường dữ liệu 32-bit. Thông lượng thực tế và số chu kỳ hoàn thành một tác vụ cần được xác định từ mô phỏng, không thể suy ra chỉ từ độ rộng dữ liệu.
