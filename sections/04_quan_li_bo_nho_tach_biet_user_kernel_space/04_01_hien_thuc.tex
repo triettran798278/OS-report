@@ -2,92 +2,46 @@
 \subsection{Hiện thực}
 \label{subsec:04_quan_ly_bo_nho-01_hien_thuc}
 
-% Nguồn: nội dung mục 4.1 do người dùng cung cấp trong Pasted text.txt.
-% Giữ nội dung và các giới hạn của bản thảo; chưa chạy kiểm thử OS.
 \begingroup
 \setlength{\emergencystretch}{3em}
 
-\subsubsection{Tổ chức không gian địa chỉ và các cấu trúc quản lý bộ nhớ}
+\subsubsection{Tổ chức không gian địa chỉ và cấu trúc quản lý}
 \label{subsubsec:hk261-04-01-01}
 
-Trong Simple OS, phân hệ quản lý bộ nhớ được tổ chức theo hai phạm vi: \textit{User Memory} gắn với từng tiến trình và \textit{Kernel Memory} dùng chung ở mức hệ thống. Mỗi tiến trình quản lý các vùng nhớ ảo thông qua \nolinkurl{caller->mm}, trong khi cấu trúc \nolinkurl{krnl->mm} và bảng \nolinkurl{krnl_pgd} phục vụ các thao tác trên bộ nhớ Kernel. Hai phạm vi sử dụng chung bộ nhớ vật lý mô phỏng nhưng có đường cấp phát, tra cứu vùng nhớ và kiểm tra truy cập riêng biệt.
+Trong Simple OS, User Memory được quản lý riêng cho từng tiến trình thông qua \nolinkurl{caller->mm}, còn Kernel Memory sử dụng \nolinkurl{krnl->mm} và bảng ánh xạ \nolinkurl{krnl_pgd} dùng chung ở mức hệ thống. Hai phạm vi cùng sử dụng bộ nhớ vật lý mô phỏng (MEMPHY), nhưng có metadata, đường cấp phát và cơ chế kiểm tra truy cập khác nhau.
 
-Đối với chế độ MM64, mã nguồn định nghĩa ba vùng địa chỉ ảo độc lập:
-
-\begin{table}[htbp]
-  \centering
-  \caption{Các vùng địa chỉ ảo trong chế độ MM64}
-  \label{tab:mm64-vma-layout}
-  \begingroup
-  \small
-  \setstretch{1.0}
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.48\linewidth}>{\raggedright\arraybackslash}p{\dimexpr0.38\linewidth-4\tabcolsep\relax}@{}}
-    \toprule
-    \textbf{Vùng nhớ} & \textbf{Phạm vi địa chỉ} & \textbf{Kích thước cấp phát} \\
-    \midrule
-    Small & \nolinkurl{0x100000000} -- \nolinkurl{0x200000000} & Không quá 4096 byte \\
-    Medium & \nolinkurl{0x200000000} -- \nolinkurl{0x300000000} & Trên 4096 đến 65536 byte \\
-    Large & \nolinkurl{0x300000000} -- \nolinkurl{0x400000000} & Trên 65536 byte \\
-    \bottomrule
-  \end{tabular}
-  \endgroup
-\end{table}
-
-Hàm \nolinkurl{init_mm()} trong \nolinkurl{src/mm64.c} khởi tạo các vùng VMA và bảng trang ban đầu. Cấu trúc \nolinkurl{vm_area_struct} lưu trữ thông tin giới hạn của từng vùng địa chỉ ảo thông qua các trường \nolinkurl{vm_start}, \nolinkurl{vm_end}, \nolinkurl{sbrk} và \nolinkurl{vm_limit}. Trong khi đó, \nolinkurl{vm_rg_struct} biểu diễn từng vùng nhớ được cấp phát, với thông tin được quản lý trong bảng \nolinkurl{symrgtbl}.
-
-Cách tổ chức này cho phép hệ thống phân chia bộ nhớ ảo theo kích thước yêu cầu, theo dõi các vùng đang sử dụng và kiểm tra giới hạn truy cập trước khi thực hiện thao tác bộ nhớ.
-
-\subsubsection{Quản lý bộ nhớ User}
+Trong chế độ MM64, hàm \nolinkurl{init_mm()} khởi tạo ba vùng địa chỉ ảo: Small, Medium và Large, tương ứng với các khoảng địa chỉ \nolinkurl{0x100000000}--\nolinkurl{0x200000000}, \nolinkurl{0x200000000}--\nolinkurl{0x300000000} và \nolinkurl{0x300000000}--\nolinkurl{0x400000000}. Cấu trúc \nolinkurl{vm_area_struct} theo dõi các giới hạn \nolinkurl{vm_start}, \nolinkurl{vm_end}, \nolinkurl{sbrk} và \nolinkurl{vm_limit}, trong khi \nolinkurl{vm_rg_struct} lưu thông tin từng vùng cấp phát trong bảng \nolinkurl{symrgtbl}. 
+\subsubsection{Cấp phát, giải phóng và truy cập bộ nhớ User}
 \label{subsubsec:hk261-04-01-02}
 
-Việc quản lý bộ nhớ User được thực hiện thông qua các giao diện \nolinkurl{liballoc()}, \nolinkurl{libfree()}, \nolinkurl{libread()} và \nolinkurl{libwrite()} trong \nolinkurl{src/libmem.c}.
+Các giao diện \nolinkurl{liballoc()}, \nolinkurl{libfree()}, \nolinkurl{libread()} và \nolinkurl{libwrite()} được hiện thực trong \nolinkurl{src/libmem.c}. Khi cấp phát, \nolinkurl{liballoc()} lựa chọn VMA dựa trên kích thước yêu cầu: không quá 4096 byte thuộc Small, từ trên 4096 đến 65536 byte thuộc Medium và lớn hơn 65536 byte thuộc Large.
 
-Khi tiến trình yêu cầu cấp phát bộ nhớ, \nolinkurl{liballoc()} lựa chọn VMA phù hợp với kích thước trong chế độ MM64 và chuyển yêu cầu đến \nolinkurl{__alloc()}. Hàm này trước tiên tìm kiếm vùng trống có thể tái sử dụng thông qua \nolinkurl{get_free_vmrg_area()}. Nếu không có vùng phù hợp, hệ thống sử dụng System Call 17 với thao tác \nolinkurl{SYSMEM_INC_OP} để yêu cầu mở rộng không gian địa chỉ ảo.
+Hàm \nolinkurl{__alloc()} ưu tiên tái sử dụng vùng nhớ trống thông qua \nolinkurl{get_free_vmrg_area()}. Nếu không tìm được vùng phù hợp, hàm gửi System Call 17 với thao tác \nolinkurl{SYSMEM_INC_OP} để yêu cầu mở rộng VMA. Tại tầng quản lý bộ nhớ, \nolinkurl{inc_vma_limit()} kiểm tra giới hạn địa chỉ và gọi \nolinkurl{vm_map_ram()} để tạo ánh xạ cho những trang mới khi cần thiết. Sau đó, thông tin cấp phát được cập nhật vào \nolinkurl{symrgtbl}.
 
-Tại tầng quản lý bộ nhớ, \nolinkurl{inc_vma_limit()} kiểm tra giới hạn của VMA, căn chỉnh kích thước ánh xạ theo trang 4096 byte và gọi \nolinkurl{vm_map_ram()} để cấp phát các khung trang vật lý, thiết lập ánh xạ tương ứng. Khi thành công, thông tin vùng nhớ được cập nhật vào \nolinkurl{symrgtbl}.
+Khi giải phóng, \nolinkurl{__free()} đưa khoảng địa chỉ trở lại danh sách vùng trống của VMA để có thể tái sử dụng. Thao tác này không đồng nghĩa mọi physical frame được thu hồi ngay lập tức.
 
-Đối với thao tác giải phóng, \nolinkurl{__free()} đưa vùng địa chỉ ảo trở lại danh sách vùng trống để phục vụ các lần cấp phát tiếp theo. Việc giải phóng Region không đồng nghĩa với việc tất cả physical frame được trả về ngay lập tức.
-
-Các thao tác đọc và ghi được xử lý thông qua \nolinkurl{__read()} và \nolinkurl{__write()}. Trước khi truy cập, hệ thống kiểm tra Region ID, VMA tương ứng, trạng thái cấp phát và giới hạn \nolinkurl{offset}. Sau đó, \nolinkurl{pg_getval()} hoặc \nolinkurl{pg_setval()} sử dụng cơ chế phân trang để xác định vị trí vật lý của dữ liệu. Những trang chưa hiện diện trong RAM được chuyển qua đường xử lý trang và hoán đổi tại \nolinkurl{pg_getpage()}.
+Đối với thao tác đọc và ghi, \nolinkurl{__read()} và \nolinkurl{__write()} kiểm tra Region cùng giới hạn offset trước khi gọi \nolinkurl{pg_getval()} hoặc \nolinkurl{pg_setval()}. Các hàm phân trang sử dụng hệ thống MM64 để xác định frame vật lý; \nolinkurl{pg_getpage()} tham gia xử lý khi trang không hiện diện trong RAM. Hiện tại thì đường write còn tra cứu VMA dựa trên \nolinkurl{vmaid} lưu trong Region, còn đường read chủ yếu kiểm tra Region và offset.
 
 \subsubsection{Cấp phát và quản lý bộ nhớ Kernel}
 \label{subsubsec:hk261-04-01-03}
 
-Bộ nhớ Kernel được quản lý thông qua \nolinkurl{libkmem_malloc()} và hàm cấp phát cấp thấp \nolinkurl{__kmalloc()}.
+Bộ nhớ Kernel được cấp phát thông qua \nolinkurl{libkmem_malloc()} và \nolinkurl{__kmalloc()}. Khác với đường cấp phát User sử dụng bảng trang MM64 năm cấp, mã nguồn hiện tại thao tác trực tiếp trên mảng \nolinkurl{krnl_pgd} để lưu các entry ánh xạ Kernel.
 
-Khác với đường cấp phát User sử dụng VMA và bảng trang MM64 năm cấp, hệ thống sử dụng cơ chế cấp phát các physical frame liên tiếp đối với vùng nhớ Kernel.
+Khi nhận yêu cầu, \nolinkurl{__kmalloc()} tính số trang cần thiết, lấy từng frame bằng \nolinkurl{MEMPHY_get_freefp()} và ghi số hiệu frame vào các entry bắt đầu từ chỉ số \nolinkurl{first_fpn}. Các entry được đánh dấu Present, còn địa chỉ bắt đầu được tính bằng \nolinkurl{first_fpn} nhân với kích thước trang 4096 byte.
 
-Khi nhận yêu cầu, \nolinkurl{__kmalloc()} kiểm tra các tham số đầu vào và xác nhận tiến trình chưa sử dụng Region ID tương ứng. Tiếp theo, hàm tạo một bitmap dựa trên danh sách các frame vật lý đang trống (\nolinkurl{free_fp_list}) nhằm tìm kiếm một dãy frame liên tiếp có dung lượng đủ lớn. Sau khi tìm thấy, các frame được chọn được loại khỏi danh sách trống và khởi tạo dữ liệu về giá trị 0.
-
-Thông tin vùng nhớ sau đó được lưu trong \nolinkurl{krnl->mm->symrgtbl}. Đồng thời, hệ thống sử dụng \nolinkurl{kmem_owner_pid} và \nolinkurl{kmem_rgid} để xác định PID và Region ID sở hữu từng vùng cấp phát trong bảng Kernel dùng chung.
-
-Các entry tương ứng của \nolinkurl{krnl_pgd} được cập nhật theo cơ chế ánh xạ đồng nhất (\textit{identity mapping}), trong đó số trang và số frame vật lý được chọn có giá trị tương ứng. Địa chỉ vùng nhớ được cấp phát được chuyển về cho tiến trình thông qua thanh ghi kết quả.
-
-Cơ chế này giúp Kernel quản lý các vùng cấp phát của nhiều tiến trình trong cùng một cấu trúc, đồng thời sử dụng thông tin PID để phân biệt quyền sở hữu vùng nhớ.
+Sau quá trình cấp phát, thông tin Region được ghi vào \nolinkurl{krnl->mm->symrgtbl[rgid]}, đồng thời \nolinkurl{kmem_owner_pid[rgid]} lưu PID của tiến trình yêu cầu. Hàm \nolinkurl{libkmem_malloc()} đưa địa chỉ được cấp phát vào thanh ghi tương ứng của tiến trình. Các thao tác cấp phát Kernel được bảo vệ bằng mutex \nolinkurl{kmm_lock}.
 
 \subsubsection{Kernel Isolation và sao chép dữ liệu giữa User--Kernel}
 \label{subsubsec:hk261-04-01-04}
 
-Cơ chế Kernel Isolation trong Simple OS được hiện thực bằng việc phân tách đường xử lý bộ nhớ User và Kernel, kết hợp các bước xác thực vùng nhớ và kiểm tra quyền sở hữu trước khi thực hiện truy cập.
+Cơ chế Kernel Isolation được hiện thực thông qua việc phân tách các đường truy cập bộ nhớ User và Kernel, kết hợp kiểm tra quyền sở hữu vùng nhớ.
 
-Đối với bộ nhớ Kernel, hàm \nolinkurl{find_kmem_rg()} tìm vùng nhớ dựa trên cặp PID và Region ID. Sau đó, \nolinkurl{kmem_translate()} kiểm tra giới hạn truy cập, xác nhận trạng thái ánh xạ trong \nolinkurl{krnl_pgd} và xác định địa chỉ vật lý tương ứng.
+Đối với Kernel Memory, hai hàm \nolinkurl{__read_kernel_mem()} và \nolinkurl{__write_kernel_mem()} trực tiếp tra cứu Region trong \nolinkurl{krnl->mm->symrgtbl}, so sánh \nolinkurl{kmem_owner_pid[rgid]} với PID của tiến trình gọi và kiểm tra offset có nằm trong độ dài Region hay không. Sau đó, hai hàm tra entry tương ứng trong \nolinkurl{krnl_pgd}, trích xuất FPN, tính địa chỉ vật lý và sử dụng \nolinkurl{MEMPHY_read()} hoặc \nolinkurl{MEMPHY_write()} để truy cập dữ liệu.
 
-Hai hàm \nolinkurl{__read_kernel_mem()} và \nolinkurl{__write_kernel_mem()} sử dụng cơ chế này để đọc hoặc ghi dữ liệu thông qua \nolinkurl{MEMPHY_read()} và \nolinkurl{MEMPHY_write()}.
+Đối với User Memory, \nolinkurl{__read_user_mem()} và \nolinkurl{__write_user_mem()} chuyển tiếp yêu cầu đến \nolinkurl{__read()} và \nolinkurl{__write()}, tận dụng cơ chế quản lý Region và phân trang User đã có.
 
-Trong khi đó, \nolinkurl{__read_user_mem()} và \nolinkurl{__write_user_mem()} chuyển yêu cầu đến các hàm đọc/ghi User, nơi địa chỉ được kiểm tra theo Region và dịch thông qua hệ thống phân trang.
+Việc sao chép dữ liệu giữa hai không gian bộ nhớ được thực hiện thông qua \nolinkurl{libkmem_copy_from_user()} và \nolinkurl{libkmem_copy_to_user()}. Hai hàm này sao chép dữ liệu tuần tự từng byte bằng cách kết hợp các helper đọc và ghi tương ứng. Nếu một thao tác thất bại, quá trình sao chép dừng và trả về trạng thái lỗi.
 
-Để trao đổi dữ liệu giữa hai không gian bộ nhớ, hệ thống triển khai hai giao diện:
-
-\begin{itemize}
-  \item \nolinkurl{libkmem_copy_from_user()}: Sao chép dữ liệu từ User Memory sang Kernel Memory.
-  \item \nolinkurl{libkmem_copy_to_user()}: Sao chép dữ liệu từ Kernel Memory sang User Memory.
-
-\end{itemize}
-Trước khi sao chép, hàm \nolinkurl{kmem_copy_validate()} xác thực tiến trình gọi, Region nguồn và đích, kích thước dữ liệu và phạm vi truy cập. Kernel Region còn phải thuộc đúng PID của tiến trình yêu cầu.
-
-Sau khi xác thực, dữ liệu được sao chép tuần tự từng byte thông qua các helper đọc và ghi tương ứng. Cách thực hiện này bảo đảm các thao tác sao chép đi qua lớp kiểm tra địa chỉ thay vì trực tiếp sử dụng địa chỉ do tiến trình cung cấp để truy cập bộ nhớ Kernel.
-
-Để hạn chế race condition, các thao tác quản lý bộ nhớ User được bảo vệ bằng mutex \nolinkurl{mmvm_lock}, trong khi các thao tác cấp phát và truy cập Kernel Memory sử dụng \nolinkurl{kmm_lock}.
+Như vậy, cơ chế cách ly được triển khai chủ yếu ở mức phần mềm mô phỏng, dựa trên việc phân tách đường truy cập và kiểm tra PID sở hữu Kernel Region.
 
 \endgroup

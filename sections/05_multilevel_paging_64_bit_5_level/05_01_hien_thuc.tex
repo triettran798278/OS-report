@@ -1,43 +1,38 @@
 % !TeX root = ../../report.tex
+% Cap nhat theo demacOprx VM Intel-x86 and AARCH64.zip (29/11/2026)
 \subsection{Hiện thực}
 \label{subsec:05_phan_trang_da_cap-01_hien_thuc}
 
-% Nguồn: nội dung mục 5.1 do người dùng cung cấp trong hội thoại.
-% Không bổ sung số liệu đo hoặc kết quả kiểm thử chưa được cung cấp.
-\begingroup
-\setlength{\emergencystretch}{3em}
-
 \subsubsection{Tổ chức bảng trang năm cấp}
-\label{subsubsec:hk261-05-01-01}
 
-Trong chế độ \nolinkurl{MM64}, Simple OS mô phỏng cơ chế phân trang cho địa chỉ ảo 64-bit với kích thước trang cố định 4096 byte. Địa chỉ ảo được chia thành năm trường chỉ số, mỗi trường 9 bit, tương ứng với các cấp PGD, P4D, PUD, PMD và PT; 12 bit thấp nhất biểu diễn độ lệch trong trang.
+Trong cấu hình \texttt{MM64}, Simple OS mô phỏng cơ chế phân trang năm cấp trên không gian địa chỉ ảo 64-bit, với kích thước mỗi trang là \textbf{4096 byte}. Địa chỉ ảo gồm năm chỉ số 9 bit cho các cấp PGD, P4D, PUD, PMD, PT và 12 bit cuối biểu diễn độ lệch trong trang. Hai hàm \texttt{get\_pd\_from\_address()} và \texttt{get\_pd\_from\_pagenum()} tách các chỉ số dùng để tra cứu bảng trang.
 
-Mỗi tiến trình có cấu trúc \nolinkurl{mm_struct} riêng, trong đó \nolinkurl{pgd} giữ con trỏ đến bảng gốc. Hàm \nolinkurl{init_mm()} khởi tạo bảng gốc bằng \nolinkurl{calloc(512, sizeof(addr_t))}. Trong quá trình tra cứu, \nolinkurl{walk_pte()} lần lượt đi qua PGD $\rightarrow$ P4D $\rightarrow$ PUD $\rightarrow$ PMD $\rightarrow$ PT; các bảng cấp dưới chỉ được cấp phát bằng \nolinkurl{calloc()} khi cần thiết để thiết lập ánh xạ mới, còn các entry trung gian lưu con trỏ đến bảng con trong bộ nhớ mô phỏng.
+Mỗi tiến trình quản lý cây bảng trang thông qua cấu trúc \texttt{mm\_struct} riêng. Hàm \texttt{init\_mm()} khởi tạo bảng gốc \texttt{pgd} bằng \texttt{calloc(512, sizeof(addr\_t))}. Ý tưởng ở đây là dùng helper nội bộ \texttt{get\_pte\_ptr()} tại \texttt{src/mm64.c}. Helper này đi theo chuỗi PGD $\rightarrow$ P4D $\rightarrow$ PUD $\rightarrow$ PMD $\rightarrow$ PT; bốn cấp đầu lưu con trỏ đến bảng cấp dưới, còn bảng PT chứa các \textit{page-table entry} (PTE). Với tham số \texttt{alloc = 1}, bảng con được cấp phát động khi chưa tồn tại; ngược lại, \texttt{alloc = 0} chỉ tra cứu và trả về \texttt{NULL} nếu chưa có đường ánh xạ.
 
-\subsubsection{Ánh xạ và chuyển đổi địa chỉ}
-\label{subsubsec:hk261-05-01-02}
+\subsubsection{Thiết lập ánh xạ và chuyển đổi địa chỉ}
 
-Ở cấp PT, \nolinkurl{init_pte()} mã hóa trạng thái trang vào PTE gồm bit \textit{Present}, \textit{Dirty}, \textit{Swapped}, số hiệu frame vật lý (FPN) hoặc thông tin vùng swap. Hai hàm \nolinkurl{pte_get_entry()} và \nolinkurl{pte_set_entry()} đảm nhiệm đọc/ghi PTE, cùng \nolinkurl{pte_set_fpn()} và \nolinkurl{pte_set_swap()} cập nhật ánh xạ ở RAM hoặc SWAP (tự tạo bảng cấp dưới nếu chưa tồn tại khi ghi PTE khác 0).
+Các hàm \texttt{pte\_get\_entry()} và \texttt{pte\_set\_entry()} sử dụng \texttt{get\_pte\_ptr()} để đọc hoặc ghi PTE. Trong đó, đường read không thể tự tạo bảng trang còn đường write có thể tạo các bảng con khi cần. Hai hàm \texttt{pte\_set\_fpn()} và \texttt{pte\_set\_swap()} cập nhật số hiệu frame và trạng thái trang trong RAM hoặc SWAP bằng các bit \textit{Present}, \textit{Swapped} cùng những trường thông tin tương ứng.
 
-Khi cấp phát mới, \nolinkurl{alloc_pages_range()} lấy các frame trống từ \nolinkurl{MEMPHY}, \nolinkurl{vmap_page_range()} liên kết chúng với các trang ảo bằng PTE, và \nolinkurl{vm_map_ram()} phối hợp hai bước đồng thời thu hồi tài nguyên nếu gặp lỗi. Địa chỉ vật lý được phần mềm mô phỏng tính theo công thức:
+Khi cần ánh xạ một vùng mới, \texttt{alloc\_pages\_range()} lấy danh sách frame trống từ bộ nhớ vật lý \texttt{MEMPHY}; \texttt{vmap\_page\_range()} gán các frame này vào các trang ảo và bổ sung số trang vào danh sách \texttt{fifo\_pgn}. Hàm \texttt{vm\_map\_ram()} điều phối bước lấy frame và thiết lập ánh xạ. Nếu không đủ frame, \texttt{alloc\_pages\_range()} trả những frame đã lấy về danh sách trống và báo lỗi; phiên bản này chưa bảo đảm thu hồi toàn bộ tài nguyên của cây bảng trang khi có lỗi phát sinh ở các bước tiếp theo.
+
+Để đọc hoặc ghi một byte, \texttt{pg\_getval()} và \texttt{pg\_setval()} xác định trang chứa địa chỉ ảo rồi gọi \texttt{pg\_getpage()} lấy số hiệu frame vật lý (FPN). Khi trang đã hiện diện trong RAM, địa chỉ vật lý được tính bởi:
 \[
-  \mathrm{PA} = \mathrm{FPN} \times 4096 + (\mathrm{VA} \bmod 4096).
+  PA = FPN \times 4096 + (VA \bmod 4096).
 \]
+Thao tác truy cập dữ liệu sau đó đi qua System Call 17 với \texttt{SYSMEM\_IO\_READ} hoặc \texttt{SYSMEM\_IO\_WRITE}. Đây là quá trình dịch địa chỉ bằng phần mềm mô phỏng.
 
-\subsubsection{Xử lý trang không hiện diện và hoán đổi trang}
-\label{subsubsec:hk261-05-01-03}
+\subsubsection{Xử lý trang không hiện diện và hoán đổi}
 
-Trong \nolinkurl{src/libmem.c}, các hàm \nolinkurl{pg_getval()} và \nolinkurl{pg_setval()} chuyển yêu cầu đọc/ghi đến \nolinkurl{pg_getpage()} để xác định frame chứa trang cần truy cập. Khi PTE cho biết trang chưa hiện diện trong RAM, \nolinkurl{pg_getpage()} thực hiện đường xử lý thiếu trang: tìm trang nạn nhân qua \nolinkurl{find_victim_page()} theo chính sách FIFO (\nolinkurl{fifo_pgn}), lấy frame từ RAM để tái sử dụng và phối hợp với vùng \nolinkurl{MEMSWP} để lưu hoặc nạp dữ liệu.
+Khi PTE không có bit \textit{Present}, \texttt{pg\_getpage()} đi vào nhánh xử lý thiếu trang. Hàm \texttt{find\_victim\_page()} chọn một trang nạn nhân từ danh sách \texttt{fifo\_pgn} theo nguyên tắc FIFO. Hệ thống lấy vị trí trống trong \texttt{active\_mswp}, chuyển dữ liệu của frame nạn nhân từ RAM sang SWAP thông qua \texttt{SYSMEM\_SWP\_OP} (System Call 17), và dùng frame nạn nhân để phục vụ trang cần truy cập. Nếu trang đích đã nằm trong SWAP, \texttt{\_\_swap\_cp\_page()} được gọi để sao chép nội dung trở lại RAM.
 
-Việc chuyển nội dung trang giữa RAM và SWAP được hỗ trợ bởi \nolinkurl{__swap_cp_page()} và thao tác \nolinkurl{SYSMEM_SWP_OP} của System Call 17. Sau khi di chuyển dữ liệu, hệ thống cập nhật entry trang nạn nhân sang trạng thái swapped và cập nhật ánh xạ của trang đích tới frame RAM vừa thu hồi.
+Sau bước truyền dữ liệu, \texttt{pte\_set\_swap()} ghi nhận vị trí SWAP của trang nạn nhân, còn \texttt{pte\_set\_fpn()} cập nhật FPN cho trang được đưa vào RAM. Đây là luồng xử lý hiện có trong mã nguồn; trường hợp không tìm được trang nạn nhân hoặc không có frame SWAP sẽ trả lỗi. 
 
-\subsubsection{Chi phí bộ nhớ bảng trang và khả năng quan sát}
-\label{subsubsec:hk261-05-01-04}
+\subsubsection{Chi phí bảng trang và giới hạn của hiện thực}
 
-Với 512 entry ở mỗi cấp và \nolinkurl{addr_t} 64-bit, một bảng trang được cấp phát bằng \nolinkurl{calloc(512, sizeof(addr_t))} chiếm \textbf{4096 byte}. Vì các bảng con chỉ được cấp phát khi cần, dung lượng cây bảng trang phụ thuộc vào số bảng thực tế được tạo thay vì tỷ lệ với toàn bộ không gian địa chỉ ảo:
+Mỗi bảng có 512 entry; với \texttt{addr\_t} 64-bit, một bảng được tạo bằng \texttt{calloc(512, sizeof(addr\_t))} có kích thước \textbf{4096 byte}. Do các bảng cấp dưới được tạo theo nhu cầu, chi phí lưu trữ lý thuyết của cây bảng trang cho một tiến trình được ước tính theo:
 \[
   M_{\mathrm{PT}} = N_{\mathrm{tables}} \times 512 \times \operatorname{sizeof}(\texttt{addr\_t}),
 \]
-trong đó $N_{\mathrm{tables}}$ là tổng số bảng đã cấp phát ở cả năm cấp (chưa tính metadata VMA, Region và cấu trúc quản lý frame). Hàm \nolinkurl{print_pgtbl()} hỗ trợ duyệt và in địa chỉ các bảng cấp trên đang tồn tại để phục vụ theo dõi.
+trong đó $N_{\mathrm{tables}}$ là tổng số bảng thực sự được cấp phát ở cả năm cấp.
 
-\endgroup
+Đối với \texttt{print\_pgtbl()}, nó chỉ in một số con trỏ bảng cấp trên (\texttt{pgd}, \texttt{p4d}, \texttt{pud}, \texttt{pmd}), chưa thực hiện duyệt toàn bộ cây năm cấp và chưa đưa ra thống kê số lần truy cập bộ nhớ. Hàm \texttt{is\_canonical\_address()} vẫn tồn tại nhưng chưa được gọi trực tiếp trong đường tra cứu \texttt{get\_pte\_ptr()}; đồng thời, nhánh \texttt{MM64} của \texttt{free\_pcb\_memph()} chưa thu hồi cây bảng trang và frame khi tiến trình kết thúc. Vì vậy thì việc đo số lần truy cập, thống kê dung lượng bảng trang thực tế và xác minh thu hồi tài nguyên vẫn cần được đánh giá.
