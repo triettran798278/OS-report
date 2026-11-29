@@ -1,5 +1,4 @@
 % !TeX root = ../../report.tex
-\clearpage
 \subsection{Kết quả mô phỏng DMA}
 \label{subsec:hk261-6-6}
 
@@ -11,7 +10,6 @@ Mô phỏng được thực hiện bằng \nolinkurl{dma_testbench} với hai k�
 Trước khi truyền, tám byte đầu của vùng nguồn lần lượt là \texttt{0x01} đến \texttt{0x08}, còn tám byte đầu của vùng đích đều bằng \texttt{0x00}. Kết quả mong đợi ở phần dữ liệu được in ra là các byte đích nhận đúng mẫu nguồn, đồng thời các byte nguồn giữ nguyên sau thao tác sao chép.
 
 \par\medskip
-\noindent\begin{minipage}{\linewidth}
 \subsubsection{Testcase sao chép 512 byte}
 
 Testcase thứ nhất sao chép $512$ byte từ \texttt{0x1000} sang \texttt{0x2000}. Các bước gọi RTL và dữ liệu trước/sau được thể hiện trong trích đoạn log sau:
@@ -47,10 +45,8 @@ Testcase thứ nhất sao chép $512$ byte từ \texttt{0x1000} sang \texttt{0x2
 \endgroup
 
 Log ghi nhận thông báo \texttt{DMA completed} sau khi gọi RTL. Sau sao chép, \texttt{dst[0]} đến \texttt{dst[7]} đổi từ $0$ sang đúng các giá trị \texttt{0x01} đến \texttt{0x08}; các byte nguồn tương ứng không thay đổi. Như vậy, testcase $512$ byte nhận được thông báo hoàn tất và phần dữ liệu được hiển thị khớp với kết quả mong đợi.
-\end{minipage}
 
 \par\medskip
-\noindent\begin{minipage}{\linewidth}
 \subsubsection{Testcase sao chép 1024 byte}
 
 Testcase thứ hai giữ nguyên địa chỉ nguồn, địa chỉ đích và mẫu dữ liệu ban đầu, đồng thời tăng kích thước yêu cầu lên \texttt{length=1024}. Trích đoạn log của lần chạy này như sau:
@@ -86,9 +82,7 @@ Testcase thứ hai giữ nguyên địa chỉ nguồn, địa chỉ đích và m
 \endgroup
 
 Tương tự testcase thứ nhất, log ghi nhận \texttt{DMA completed}. Tám byte đầu của vùng đích nhận đúng mẫu nguồn, còn tám byte đầu của vùng nguồn vẫn giữ nguyên. Khi tăng kích thước yêu cầu từ $512$ lên $1024$ byte, kết quả quan sát tại các vị trí được in ra vẫn khớp với dữ liệu mong đợi.
-\end{minipage}
 
-\clearpage
 \subsubsection{Tổng hợp và giải thích kết quả}
 
 \begin{table}[htbp]

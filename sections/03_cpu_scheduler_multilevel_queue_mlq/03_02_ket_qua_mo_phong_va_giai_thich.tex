@@ -34,88 +34,38 @@ Trích đoạn đầu thể hiện PID $1$ thực thi hai lệnh tại PC $0$ v�
 \endgroup
 
 \par\medskip
-\noindent\begin{minipage}{\linewidth}
-    Khi nhóm priority $0$ được nạp, PID $2$ tiếp tục thực thi lệnh thứ hai trong quantum của mình. Sau đó, scheduler đưa PID $2$ về hàng đợi và chọn PID $3$:
-
-    \begingroup
-    \small
-    \setstretch{1.0}
-    \begin{centeredverbatim}
-        Time slot   4
-        Loaded a process at input/proc/s1, PID: 3 PRIO: 0
-            [OBS] pid=2 pc=1 rc=0
-        Time slot   5
-        Loaded a process at input/proc/s0, PID: 4 PRIO: 0
-        CPU 0: Put process  2 to run queue
-        CPU 0: Dispatched process  3
-            [OBS] pid=3 pc=0 rc=0
-        Time slot   6
-            [OBS] pid=3 pc=1 rc=0
-        CPU 0: Put process  3 to run queue
-        CPU 0: Dispatched process  4
-            [OBS] pid=4 pc=0 rc=0
-    \end{centeredverbatim}
-    \endgroup
-\end{minipage}
-\par\medskip
-
-\subsubsection{Phân tích và kết luận}
-
-\begin{itemize}
-    \item \textbf{Luân phiên cùng mức ưu tiên:} PID $1$ sau khi chạy hai lệnh rồi thì sẽ được đưa về hàng đợi. Sau đó thì CPU chuyển sang PID $2$. PID $3$ và $4$ cũng được luân phiên khi cả hai vẫn còn chạy. Các lượt thực thi đầy đủ gồm hai lệnh, phù hợp với việc quantum bằng $2$; lượt cuối có thể ngắn hơn nếu tiến trình hoàn tất.
-    \item \textbf{Lựa chọn nhóm ưu tiên cao:} Sau khi hết quantum của PID $2$, scheduler chọn PID $3$ có priority $0$. Nhóm priority $0$ tiếp tục được phục vụ đến khi PID $3$ và $4$ đều hoàn tất. Trong đoạn log này, việc chuyển nhóm xảy ra ở ranh giới quantum, không phải ngay khi tiến trình ưu tiên cao vừa được nạp.
-    \item \textbf{Tiếp tục nhóm ưu tiên thấp:} sau khi PID $4$ hoàn tất tại mốc log \texttt{Time slot 26}, CPU quay lại PID $1$ ở PC $2$, rồi tiếp tục luân phiên PID $1$ và $2$. Khi chỉ còn một tiến trình trong nhóm đang được phục vụ, tiến trình đó có thể được chọn lại sau quantum, như các lượt liên tiếp của PID $4$ sau khi PID $3$ kết thúc.
-\end{itemize}
-
-Hình~\ref{fig:mlq-sched0-order} tổng hợp thứ tự thực thi từ toàn bộ các dòng \texttt{[OBS]}. P1 đến P4 lần lượt chỉ PID $1$ đến $4$; mỗi ô là một lượt cấp CPU, còn độ rộng ô biểu thị số lệnh thực thi trong lượt đó. Trục ngang đếm số lệnh đã thực thi, không phải thời gian thực hoặc giá trị \texttt{Time slot}. Cách biểu diễn này giữ đúng thứ tự lệnh ngay cả khi log có mốc không kèm lệnh, như \texttt{Time slot 37}.
-
-\begin{figure}[htbp]
-    \centering
-    \input{graphics/mlq/sched_0_instruction_order.tex}
-    \caption{Thứ tự thực thi của CPU 0 theo số lệnh đã thực thi}
-    \label{fig:mlq-sched0-order}
-\end{figure}
-
-Bảng~\ref{tab:mlq-sched0-results} đối chiếu PC và số lệnh của từng tiến trình. Các mốc hoàn tất là nhãn \texttt{Time slot} xuất hiện trước dòng kết thúc tương ứng trong log.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Tổng hợp kết quả testcase \nolinkurl{sched_0.ram1MiB}}
-    \label{tab:mlq-sched0-results}
-    \begingroup
-    \small
-    \setstretch{1.0}
-    \begin{tabular}{@{}cccccc@{}}
-        \toprule
-        \textbf{PID} & \textbf{Priority} & \textbf{PC quan sát} & \textbf{Số lệnh} & \textbf{Mã trả về} & \textbf{Mốc hoàn tất} \\
-        \midrule
-        $1$          & $4$               & $0$--$14$            & $15$             & Tất cả bằng $0$    & $52$                  \\
-        $2$          & $4$               & $0$--$14$            & $15$             & Tất cả bằng $0$    & $53$                  \\
-        $3$          & $0$               & $0$--$6$             & $7$              & Tất cả bằng $0$    & $17$                  \\
-        $4$          & $0$               & $0$--$14$            & $15$             & Tất cả bằng $0$    & $26$                  \\
-        \bottomrule
-    \end{tabular}
-    \endgroup
-\end{table}
-
-Thứ tự kết thúc là \textbf{PID $3$ $\rightarrow$ PID $4$ $\rightarrow$ PID $1$ $\rightarrow$ PID $2$}. Tổng cộng $15 + 15 + 7 + 15 = 52$ lệnh đều trả \texttt{rc=0}; PC của từng tiến trình tăng liên tiếp và CPU dừng bình thường. Phần cuối log ghi nhận:
+Khi nhóm priority $0$ được nạp, PID $2$ tiếp tục thực thi lệnh thứ hai trong quantum của mình. Sau đó, scheduler đưa PID $2$ về hàng đợi và chọn PID $3$:
 
 \begingroup
 \small
 \setstretch{1.0}
 \begin{centeredverbatim}
-    Time slot  51
+    Time slot   4
+    Loaded a process at input/proc/s1, PID: 3 PRIO: 0
+        [OBS] pid=2 pc=1 rc=0
+    Time slot   5
+    Loaded a process at input/proc/s0, PID: 4 PRIO: 0
     CPU 0: Put process  2 to run queue
-    CPU 0: Dispatched process  1
-        [OBS] pid=1 pc=14 rc=0
-    Time slot  52
-    CPU 0: Processed  1 has finished
-    CPU 0: Dispatched process  2
-        [OBS] pid=2 pc=14 rc=0
-    Time slot  53
-    CPU 0: Processed  2 has finished
-    CPU 0 stopped
+    CPU 0: Dispatched process  3
+        [OBS] pid=3 pc=0 rc=0
+    Time slot   6
+        [OBS] pid=3 pc=1 rc=0
+    CPU 0: Put process  3 to run queue
+    CPU 0: Dispatched process  4
+        [OBS] pid=4 pc=0 rc=0
 \end{centeredverbatim}
 \endgroup
+\par\medskip
 
-Testcase đạt yêu cầu kiểm tra lựa chọn ưu tiên và Round Robin trong cùng hàng đợi. Kết luận dựa trên việc chọn nhóm priority $0$ ở lần cấp CPU tiếp theo, luân phiên các tiến trình cùng priority theo quantum và hoàn thành đầy đủ bốn tiến trình trong lần chạy này.
+\subsubsection{Phân tích và kết luận}
+
+\begin{figure}[!htbp]
+    \centering
+    \input{graphics/mlq/sched_0_instruction_order.tex}
+    \caption{Gantt chart MLQ theo các mốc cấp CPU trong log \texttt{sched\_0.ram1MiB}}
+    \label{fig:mlq-sched0-order}
+\end{figure}
+
+\noindent\textbf{Phân tích:} Ban đầu, P1 và P2 có cùng priority $4$ nên được cấp CPU luân phiên. Tại mốc $5$, sau khi P2 hết quantum, CPU chuyển sang nhóm ưu tiên cao hơn gồm P3 và P4 (priority $0$). Hai tiến trình này luân phiên đến khi P3 hoàn tất ở mốc $17$; sau đó P4 liên tục được cấp lại CPU cho đến mốc $26$. Khi nhóm priority $0$ đã hoàn tất, P1 và P2 tiếp tục luân phiên và lần lượt kết thúc ở mốc $52$ và $53$.
+
+\noindent\textbf{Kết luận:} Kết quả cho thấy bộ lập lịch phục vụ nhóm có độ ưu tiên cao hơn ở lần cấp CPU tiếp theo, đồng thời duy trì Round Robin giữa các tiến trình cùng mức ưu tiên với quantum bằng $2$. Cả bốn tiến trình hoàn thành theo thứ tự P3 $\rightarrow$ P4 $\rightarrow$ P1 $\rightarrow$ P2; tổng cộng $52$ lệnh đều trả về \texttt{rc=0} và CPU dừng bình thường. Testcase đáp ứng mục tiêu kiểm tra lựa chọn nhóm ưu tiên và luân phiên trong cùng hàng đợi.

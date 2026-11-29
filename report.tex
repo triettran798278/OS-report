@@ -1,11 +1,12 @@
 \documentclass[oneside,final]{hcmut-report}
 \usepackage{array,longtable}
 \usepackage{fancyvrb}
+\usepackage{xcolor}
 
-% Căn giữa cả khối code/log, giữ nguyên khoảng trắng và thụt dòng bên trong.
+% Khối code/log có lề cân đối và được phép nối sang trang tiếp theo.
 \newenvironment{centeredverbatim}
-  {\VerbatimEnvironment\begin{center}\begin{BVerbatim}[fontsize=\footnotesize]}
-  {\end{BVerbatim}\end{center}}
+  {\VerbatimEnvironment\begin{Verbatim}[fontsize=\footnotesize,xleftmargin=0.05\linewidth,xrightmargin=0.05\linewidth]}
+  {\end{Verbatim}}
 
 % Các gói bổ sung có thể bật khi cần.
 % \usepackage{codespace}
@@ -33,7 +34,7 @@
 \coverpage
 
 \begingroup
-\setstretch{1.08}
+\setstretch{1.0}
 \tableofcontents
 \endgroup
 % Bật các danh sách dưới đây khi báo cáo có hình hoặc bảng.
